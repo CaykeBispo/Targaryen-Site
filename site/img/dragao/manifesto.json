@@ -1,0 +1,50 @@
+{
+ "escala": 0.65,
+ "origem": "ponto no chao onde o dragao termina deitado (centro do corpo, base). ox/oy = canto superior esquerdo da imagem em relacao a esse ponto, em pixels da imagem final; oy negativo = acima do chao.",
+ "sequencias": {
+  "voo": {
+   "quadros": 48,
+   "largura": 872,
+   "altura": 513,
+   "ox": -219.7,
+   "oy": -525.2,
+   "kb": 1731,
+   "ms": 40,
+   "loop": true,
+   "descricao": "bater de asas, patas dobrando; olha para a ESQUERDA"
+  },
+  "planeio": {
+   "quadros": 48,
+   "largura": 872,
+   "altura": 513,
+   "ox": -219.7,
+   "oy": -525.2,
+   "kb": 1953,
+   "ms": 50,
+   "loop": true,
+   "descricao": "planando, asas abertas; mesmo enquadramento do voo"
+  },
+  "pouso": {
+   "quadros": 81,
+   "largura": 914,
+   "altura": 527,
+   "ox": -269.1,
+   "oy": -484.2,
+   "kb": 4697,
+   "ms": 40,
+   "loop": false,
+   "descricao": "do voo (asas para cima) ate deitado; primeiro quadro = quadro 0 de voo, ultimo = quadro 0 de deitado"
+  },
+  "deitado": {
+   "quadros": 48,
+   "largura": 539,
+   "altura": 411,
+   "ox": -269.1,
+   "oy": -405.6,
+   "kb": 2930,
+   "ms": 80,
+   "loop": true,
+   "descricao": "deitado olhando para a frente, respirando"
+  }
+ }
+}

@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import PASTA_SITE
 from app.main import app
 
 
@@ -14,6 +15,48 @@ def test_pagina_inicial_abre(cliente):
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/html")
     assert "Targaryen" in r.text
+
+
+PAGINAS = [
+    "/noticias.html",
+    "/membros.html",
+    "/formularios.html",
+    "/entrar.html",
+    "/painel.html",
+]
+
+
+@pytest.mark.parametrize("caminho", PAGINAS)
+def test_paginas_do_site_abrem(cliente, caminho):
+    r = cliente.get(caminho)
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert "Targaryen" in r.text
+
+
+@pytest.mark.parametrize(
+    ("caminho", "tipo"),
+    [
+        ("/css/base.css", "text/css"),
+        ("/js/api.js", "text/javascript"),
+        ("/img/icones.svg", "image/svg+xml"),
+        ("/img/logo-96.png", "image/png"),
+        ("/img/favicon.png", "image/png"),
+        ("/img/logo-512.webp", "image/webp"),
+        ("/img/casas/greyjoy.webp", "image/webp"),
+        ("/img/ovo.webp", "image/webp"),
+        ("/img/ovo-rachadura.webp", "image/webp"),
+        ("/js/dragao-player.js", "text/javascript"),
+        ("/img/dragao/manifesto.json", "application/json"),
+        ("/img/dragao-deitado.webp", "image/webp"),
+        ("/img/dragao-deitado-parado.webp", "image/webp"),
+    ],
+)
+def test_arquivos_das_paginas_saem_com_o_tipo_certo(cliente, caminho, tipo):
+    # Módulo JavaScript com tipo errado é recusado pelo navegador.
+    r = cliente.get(caminho)
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith(tipo)
 
 
 def test_saude_responde_ok_sem_cache(cliente):
@@ -52,3 +95,27 @@ def test_nao_entrega_arquivo_de_fora_da_pasta_do_site(cliente, caminho):
     r = cliente.get(caminho)
     assert r.status_code == 404
     assert "[project]" not in r.text
+
+
+def test_navegador_confere_se_o_arquivo_mudou(cliente):
+    r = cliente.get("/js/painel.js")
+    assert r.headers["cache-control"] == "no-cache"
+    r = cliente.get("/js/painel.js", headers={"If-None-Match": r.headers["etag"]})
+    assert r.status_code == 304
+
+
+def test_todos_os_quadros_do_dragao_existem(cliente):
+    sequencias = cliente.get("/img/dragao/manifesto.json").json()["sequencias"]
+    for nome, sequencia in sequencias.items():
+        for i in range(sequencia["quadros"]):
+            assert (PASTA_SITE / "img" / "dragao" / nome / f"{i:03}.webp").is_file()
+
+
+def test_quadros_do_dragao_ficam_guardados_no_navegador(cliente):
+    r = cliente.get("/img/dragao/voo/000.webp")
+    assert r.status_code == 200
+    assert "immutable" in r.headers["cache-control"]
+    # Um quadro que falta não pode ficar guardado como erro.
+    r = cliente.get("/img/dragao/voo/999.webp")
+    assert r.status_code == 404
+    assert r.headers["cache-control"] == "no-cache"

@@ -1,18 +1,37 @@
-"""Servidor do site Targaryen: entrega a página e responde à checagem de saúde."""
+"""Servidor do site Targaryen: entrega as páginas e responde à API."""
 
 import logging
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 
-from app.config import PASTA_SITE, PRODUCAO
-from app.erros import registrar_erros
+from app.config import PASTA_SITE, config
+from app.contas.rotas import rotas as rotas_contas
+from app.erros import ErroApp, registrar_erros
+from app.formularios.rotas import rotas as rotas_formularios
+from app.membros.rotas import rotas as rotas_membros
+from app.noticias.rotas import rotas as rotas_noticias
+from app.painel.rotas import rotas as rotas_painel
+from app.ponto.rotas import rotas as rotas_ponto
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+
+def conferir_origem(request: Request) -> None:
+    """Impede que outro site use o login do visitante para gravar algo (CSRF)."""
+    if request.method in {"GET", "HEAD", "OPTIONS"}:
+        return
+    origem = request.headers.get("origin")
+    if origem and urlsplit(origem).netloc != request.headers.get("host"):
+        raise ErroApp(403, "ORIGEM_RECUSADA", "Pedido recusado.")
+
 
 app = FastAPI(
     title="API do site Targaryen",
     # A documentação automática fica só no desenvolvimento.
-    openapi_url=None if PRODUCAO else "/openapi.json",
+    openapi_url=None if config.producao else "/openapi.json",
+    max_body_size=1_000_000,
+    dependencies=[Depends(conferir_origem)],
 )
 registrar_erros(app)
 
@@ -26,7 +45,14 @@ async def cabecalhos(request: Request, seguir):
     resposta.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     if request.url.path.startswith("/api/"):
         resposta.headers["Cache-Control"] = "no-store"
-    if PRODUCAO:
+    elif request.url.path.startswith("/img/dragao/") and resposta.status_code in {200, 304}:
+        # Os 225 quadros do dragão: sem isto, cada visita perguntaria por todos de novo.
+        # Ao trocar os quadros, troque também o nome da pasta.
+        resposta.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    else:
+        # O navegador guarda o arquivo, mas pergunta se mudou antes de usar.
+        resposta.headers["Cache-Control"] = "no-cache"
+    if config.producao:
         resposta.headers["Strict-Transport-Security"] = "max-age=31536000"
     return resposta
 
@@ -36,6 +62,16 @@ def saude() -> dict[str, str]:
     """Serve para um monitor saber se o servidor está de pé."""
     return {"status": "ok"}
 
+
+for rotas in (
+    rotas_contas,
+    rotas_membros,
+    rotas_ponto,
+    rotas_formularios,
+    rotas_noticias,
+    rotas_painel,
+):
+    app.include_router(rotas)
 
 # As rotas da API sempre ganham da página. Endereço que não existe devolve 404.
 app.frontend("/", directory=PASTA_SITE, fallback=None)

@@ -9,12 +9,279 @@ Todo erro vem no mesmo formato:
 ```
 
 ## Checagem de saúde
-GET /api/saude   (público)
+
+GET /api/saude (público)
 Usado em: monitoramento, para saber se o servidor está de pé
 
 Sucesso 200: { "status": "ok" }
 
+## Sessão
+
+Sessão por cookie `HttpOnly`, válida por 14 dias e renovada com o uso. Pedido de gravação vindo de outro site é recusado com 403 `ORIGEM_RECUSADA`. Enquanto o banco não estiver configurado, estas operações respondem 503 `SEM_BANCO`.
+
+### Entrar
+
+POST /api/sessao (público)
+Usado em: `entrar.html`
+
+Envia: `{ "usuario": "rhaegon", "senha": "..." }`
+Sucesso 200: `{ "membro": Membro, "escopos": ["ponto:bater", "..."], "trocar_senha": false }` e define o cookie de sessão
+Erro 401 `LOGIN_INVALIDO`: usuário ou senha não conferem (mesma mensagem para os dois casos)
+Outros: 422 campo faltando, 429 muitas tentativas (8 por usuário ou 50 por endereço de internet, a cada 15 minutos)
+
+Na demonstração não há senha: `exemplo.js` aceita `{ "cargo_id": 5 }` e entra como o primeiro membro daquele cargo. Isso não faz parte do contrato do servidor.
+
+### Quem está logado
+
+GET /api/sessao (exige login)
+Usado em: todas as páginas, para trocar "Entrar" por "Painel", e na abertura do painel
+
+Sucesso 200: o mesmo corpo de "Entrar"
+Erro 401 `NAO_AUTENTICADO`: sem sessão, sessão vencida ou membro desligado
+
+### Sair
+
+DELETE /api/sessao (público: sem sessão também responde 204)
+Sucesso 204
+
+### Trocar a própria senha
+
+POST /api/sessao/senha (exige login)
+Usado em: `painel.html`, no menu e na primeira entrada com a senha provisória
+
+Envia: `{ "senha_atual": "...", "senha_nova": "..." }`
+Regras: senha nova de 10 a 128 letras e diferente da atual
+Sucesso 204: encerra os logins em outros aparelhos e mantém este
+Erro 422: `campos` com `senha_atual` ou `senha_nova`
+
+`trocar_senha: true` quer dizer que a pessoa ainda usa a senha provisória. Até trocar, as outras operações do painel respondem 403 `TROCAR_SENHA`.
+
 ## Páginas
 
-A página inicial (`site/index.html`) é entregue em `/`. Endereço que não existe devolve 404.
-Ainda não há operações que guardam dados.
+A pasta `site/` é entregue a partir de `/`: `index.html`, `noticias.html`, `membros.html`, `formularios.html`, `entrar.html`, `painel.html` e as pastas `css/`, `js/` e `img/`. Endereço que não existe devolve 404.
+
+---
+
+# Operações da casa
+
+Tudo abaixo está pronto no servidor. Para ver as telas sem servidor nem banco, `site/js/config.js` com `demonstracao: true` usa as respostas de exemplo de `site/js/exemplo.js`.
+
+Regras gerais:
+
+- Datas em ISO 8601 com fuso (`2026-12-21T14:37:00-03:00`). Durações em minutos (número inteiro).
+- Sem sessão: 401 `NAO_AUTENTICADO`. Sem a permissão pedida: 403 `SEM_PERMISSAO`. Campo errado: 422 `VALIDACAO`, com o texto de cada campo em `campos`. Muitas tentativas: 429.
+- `id` numérico vai de 1 a 9007199254740991; fora disso, 422.
+- Hierarquia: além da permissão, ninguém mexe em membro ou cargo acima do seu (`ordem` menor), nem coloca alguém em um cargo acima do seu. Resposta: 403 `SEM_PERMISSAO`.
+- O dia vira à meia-noite de Brasília.
+- A tela esconde o que o cargo não pode fazer, mas isso é só conforto. Quem decide é o servidor, em toda operação.
+
+## Permissões (escopos)
+
+Cada cargo tem uma lista de escopos. O membro herda os do seu cargo.
+
+| Escopo                  | Libera                                                           |
+| ----------------------- | ---------------------------------------------------------------- |
+| `ponto:bater`           | entrar e sair de serviço, ver os próprios registros              |
+| `ponto:ver_todos`       | ver os registros de qualquer membro                              |
+| `membros:cadastrar`     | incluir membro                                                   |
+| `membros:editar`        | mudar o cargo de um membro                                       |
+| `membros:remover`       | desligar membro                                                  |
+| `cargos:gerenciar`      | criar cargos e mudar as permissões deles                         |
+| `formularios:gerenciar` | criar formulários, escolher as perguntas, abrir, fechar e apagar |
+| `formularios:avaliar`   | ler, aprovar e recusar formulários recebidos                     |
+| `noticias:publicar`     | escrever, corrigir e apagar notícias                             |
+
+Os nomes mostrados na tela ficam em `site/js/conteudo.js`.
+
+## Formatos usados em várias respostas
+
+```json
+Membro:  { "id": 3, "nome": "Rhaegon", "cargo": { "id": 3, "nome": "Comandante", "ordem": 3 }, "desde": "2026-09-16T15:00:00-03:00", "em_servico": true }
+Cargo:   { "id": 3, "nome": "Comandante", "ordem": 3, "escopos": ["ponto:bater", "ponto:ver_todos"], "membros": 2 }
+Notícia: { "id": 1, "titulo": "...", "resumo": "...", "corpo": "...", "autor": "Rhaegon", "publicada_em": "2026-12-20T18:00:00-03:00" }
+Formulário: { "id": "exercito", "titulo": "Alistamento no exército", "descricao": "...", "botao": "Enviar alistamento", "icone": "espada", "ativo": true, "campos": [Pergunta] }
+Pergunta:   { "id": "personagem", "tipo": "texto", "rotulo": "Nome do personagem", "ajuda": "", "obrigatorio": true, "max": 120, "opcoes": ["..."] }
+Ponto:   { "id": 41, "membro": { "id": 3, "nome": "Rhaegon" }, "entrada": "...", "saida": "..." , "minutos": 88 }
+```
+
+`tipo` da pergunta: `texto` (uma linha, até 120 letras), `texto-longo` (até 1500) ou `escolha` (só então vem `opcoes`). `icone` é um dos nomes de `iconesDeFormulario` em `site/js/conteudo.js`.
+
+`ordem` é a posição do cargo na hierarquia (1 é o primeiro). `saida` é `null` enquanto o membro está em serviço.
+
+## Parte aberta
+
+### Números da casa
+
+GET /api/resumo (público)
+Usado em: início
+Sucesso 200: `{ "membros": 16, "em_servico": 4 }`
+
+### Listar notícias
+
+GET /api/noticias?pagina=1 (público)
+Usado em: início, `noticias.html` e painel
+Sucesso 200: `{ "itens": [Notícia sem "corpo"], "pagina": 1, "total_paginas": 2, "total": 5 }`, da mais nova para a mais antiga, 4 por página. Página além do fim devolve a última
+
+### Ler uma notícia
+
+GET /api/noticias/{id} (público)
+Sucesso 200: Notícia
+Erro 404
+
+### Listar membros
+
+GET /api/membros (público)
+Usado em: `membros.html` e painel
+Sucesso 200: `{ "itens": [Membro] }`, ordenado por `cargo.ordem` e depois por nome
+
+A resposta pública traz só o que aparece no site. O usuário de login nunca sai aqui.
+
+### Listar formulários abertos
+
+GET /api/formularios (público)
+Usado em: `index.html` e `formularios.html`
+Sucesso 200: `{ "itens": [Formulário] }`, só os que têm `ativo: true`, na ordem em que foram criados
+
+### Enviar formulário
+
+POST /api/formularios/{formulario_id}/respostas (público)
+Usado em: `formularios.html`
+
+Envia: `{ "respostas": { "personagem": "...", "motivo": "..." } }` (a chave é o `id` do campo)
+Regras: campos obrigatórios preenchidos; cada campo respeita o `max` de letras; campo de escolha só aceita uma das opções
+Sucesso 201: `{ "id": 12, "status": "pendente" }`
+Erro 422: `campos` com a chave de cada campo errado
+Outros: 404 formulário não existe ou está fechado, 429 muitas tentativas (10 por endereço de internet a cada 15 minutos)
+
+O servidor guarda o rótulo de cada campo junto com a resposta, para a avaliação continuar legível se o formulário mudar depois.
+
+## Painel (exige login)
+
+### Resumo da visão geral
+
+GET /api/painel/resumo
+Sucesso 200:
+
+```json
+{
+  "membros": 16,
+  "em_servico": [{ "id": 3, "nome": "Rhaegon", "cargo": "Comandante", "entrada": "..." }],
+  "minutos_semana": 8115,
+  "respostas_pendentes": 3,
+  "servico_por_dia": [{ "dia": "2026-12-15T00:00:00-03:00", "minutos": 1290, "membros": 9 }],
+  "membros_por_cargo": [{ "cargo": "Líder da Casa", "total": 1 }],
+  "membros_por_semana": [{ "ate": "2026-11-02T23:59:59-03:00", "total": 6 }]
+}
+```
+
+`servico_por_dia` traz os últimos 7 dias, do mais antigo para hoje; cada registro conta no dia em que a pessoa entrou. `membros_por_semana` traz as últimas 8 semanas. `respostas_pendentes` vem `null` para quem não tem `formularios:avaliar`.
+
+### Ponto
+
+GET /api/ponto/atual (`ponto:bater`)
+Sucesso 200: `{ "aberto": { "id": 41, "entrada": "..." } }` ou `{ "aberto": null }`
+
+POST /api/ponto/entrada (`ponto:bater`)
+Sucesso 201: `{ "id": 41, "entrada": "..." }`
+Erro 409: já está em serviço
+
+POST /api/ponto/saida (`ponto:bater`)
+Sucesso 200: `{ "id": 41, "entrada": "...", "saida": "...", "minutos": 88 }`
+Erro 409: não está em serviço
+
+GET /api/ponto?membro_id= (`ponto:bater`; para ver outro membro ou `todos`, `ponto:ver_todos`)
+Sem `membro_id`, devolve os registros de quem pediu.
+Sucesso 200: `{ "itens": [Ponto] }`, os 40 mais recentes
+
+O horário de entrada e de saída é sempre o do servidor. O navegador não manda hora.
+
+### Membros
+
+POST /api/membros (`membros:cadastrar`)
+Envia: `{ "nome": "...", "usuario": "...", "cargo_id": 6 }`
+Regras: nome de 2 a 60 letras; usuário de 3 a 30 (minúsculas, números, ponto, traço), único; cargo existente
+Sucesso 201: Membro com `"senha_provisoria": "abcd-efgh-jkmn"`. Ela só aparece nesta resposta; o membro troca no primeiro acesso
+Erro 422: `campos` com `nome`, `usuario` (inclusive quando já existe) ou `cargo_id`
+
+POST /api/membros/{id}/senha (`membros:cadastrar`)
+Para quem esqueceu a senha. Sem corpo
+Sucesso 200: `{ "usuario": "daemon", "senha_provisoria": "abcd-efgh-jkmn" }`. A senha antiga deixa de valer e os logins da pessoa caem
+Erro 409: a própria senha se troca em "Trocar a própria senha"
+
+PATCH /api/membros/{id} (`membros:editar`)
+Envia: `{ "cargo_id": 4 }`
+Sucesso 200: Membro
+Erro 409: a casa ficaria sem ninguém no primeiro cargo
+
+DELETE /api/membros/{id} (`membros:remover`)
+Sucesso 204: a pessoa perde o acesso na hora e o ponto aberto é fechado. Ponto e notícias continuam no histórico, e o usuário fica livre para outra pessoa
+Erro 409: não pode remover a si mesmo
+
+### Cargos
+
+GET /api/cargos (exige login)
+Sucesso 200: `{ "itens": [Cargo] }`, por `ordem`
+
+POST /api/cargos (`cargos:gerenciar`)
+Envia: `{ "nome": "Escudeiro" }`
+Regras: nome de 2 a 40 letras, único. Entra no fim da hierarquia, só com `ponto:bater`
+Sucesso 201: Cargo
+
+PUT /api/cargos/ordem (`cargos:gerenciar`)
+Envia: `{ "ids": [1, 5, 3] }`, com todos os cargos na ordem nova
+Sucesso 204
+Erro 403: mover o próprio cargo ou um acima dele. O primeiro nunca sai do lugar
+Erro 409: a lista não bate com os cargos que existem
+
+DELETE /api/cargos/{id} (`cargos:gerenciar`)
+Sucesso 204. As posições dos outros são refeitas
+Erro 403: o próprio cargo ou um acima dele
+Erro 409: ainda há membros no cargo
+
+PATCH /api/cargos/{id} (`cargos:gerenciar`)
+Envia: `{ "nome": "Lanceiro", "escopos": ["ponto:bater", "ponto:ver_todos"] }`, os dois ou só um deles
+Sucesso 200: Cargo
+Erro 422: `campos` com `nome` (inclusive quando já existe)
+Erro 409: o primeiro cargo não pode perder `cargos:gerenciar`
+Erro 403: tentar dar uma permissão que o próprio cargo não tem
+
+### Montar formulários
+
+GET /api/formularios?todos=1 (`formularios:gerenciar`)
+Sucesso 200: `{ "itens": [Formulário] }`, incluindo os fechados
+
+POST /api/formularios (`formularios:gerenciar`)
+Envia: `{ "titulo": "...", "descricao": "...", "botao": "Enviar", "icone": "pena", "ativo": true, "campos": [ { "id": null, "tipo": "escolha", "rotulo": "...", "ajuda": "", "obrigatorio": true, "opcoes": ["...", "..."] } ] }`
+Regras: título de 3 a 80 letras; descrição até 160; de 1 a 30 perguntas; cada pergunta com texto de até 120 letras; pergunta de escolha com pelo menos duas opções diferentes
+Sucesso 201: Formulário. O servidor cria o `id` do formulário a partir do título e o `id` de cada pergunta nova
+Erro 422: `campos` com as chaves `titulo`, `descricao`, `campos` (lista vazia ou grande demais), `campos.{posição}.rotulo` e `campos.{posição}.opcoes` (a posição começa em 0)
+
+PATCH /api/formularios/{id} (`formularios:gerenciar`)
+Envia: o mesmo corpo do POST, inteiro. Pergunta que já existia manda o `id` dela; pergunta nova manda `id: null`
+Sucesso 200: Formulário
+
+DELETE /api/formularios/{id} (`formularios:gerenciar`)
+Sucesso 204. As respostas já recebidas ficam guardadas.
+
+### Formulários recebidos
+
+GET /api/respostas?status=pendente (`formularios:avaliar`)
+`status`: `pendente`, `aprovada` ou `recusada`
+Sucesso 200, as 200 mais recentes: `{ "itens": [ { "id": 12, "formulario_id": "exercito", "formulario_titulo": "Alistamento no exército", "enviada_em": "...", "status": "pendente", "campos": [ { "rotulo": "Nome do personagem", "valor": "..." } ] } ] }`
+
+PATCH /api/respostas/{id} (`formularios:avaliar`)
+Envia: `{ "status": "aprovada" }`
+Sucesso 200: a resposta atualizada
+
+### Notícias
+
+POST /api/noticias (`noticias:publicar`)
+Envia: `{ "titulo": "...", "resumo": "...", "corpo": "..." }`
+Regras: título de 3 a 120 letras; resumo de 3 a 240; corpo até 20000. O autor é quem está logado
+Sucesso 201: Notícia
+
+PATCH /api/noticias/{id} (`noticias:publicar`)
+Envia os mesmos três campos. Sucesso 200: Notícia
+
+DELETE /api/noticias/{id} (`noticias:publicar`)
+Sucesso 204

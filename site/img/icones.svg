@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Ícones da casa: desenho próprio, traço de 1,5 em grade de 24. Uso: <svg class="icone"><use href="/img/icones.svg#i-espada"/>  <symbol id="i-caixa" viewBox="0 0 24 24"><path d="M4 13l2.500-8h11L20 13v6H4zM4 13h5l1 2.500h4l1-2.500h5"/></symbol>
+  <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-descer" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+</svg> -->
+  <symbol id="i-espada" viewBox="0 0 24 24"><path d="M20.500 3.500h-3L7 14l3 3L20.500 6.500z"/><path d="M5 12l7 7M6.500 17.500l-3 3"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l8 2.500v6c0 4.800-3.300 8-8 9.500-4.700-1.500-8-4.700-8-9.500v-6z"/></symbol>
+  <symbol id="i-pergaminho" viewBox="0 0 24 24"><path d="M7 17V3h12v15a3 3 0 0 1-3 3"/><path d="M16 21H6a3 3 0 0 1-3-3v-1h10v1a3 3 0 0 0 3 3zM10.500 8h5M10.500 12h5"/></symbol>
+  <symbol id="i-pena" viewBox="0 0 24 24"><path d="M20 4C13 4 8 8 7 15l-3 5M7 15c4 0 8-1 10-5M20 4c0 3-1 5-3 6"/></symbol>
+  <symbol id="i-pessoas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M16 5.200a3 3 0 0 1 0 5.600M17.500 14.300c2.100.8 3.500 2.900 3.500 5.700"/></symbol>
+  <symbol id="i-pessoa-mais" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3"/><path d="M4 20c0-3.300 2.700-6 6-6 1.500 0 2.800.5 3.900 1.400M18 14v6M15 17h6"/></symbol>
+  <symbol id="i-chama" viewBox="0 0 24 24"><path d="M12 3c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.200 2-4 .2 1.500 1 2.500 2 3 .5-3-.5-6 1-9z"/></symbol>
+  <symbol id="i-ampulheta" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3v3.500c0 2 4 3.500 4 5.500s-4 3.500-4 5.500V21M16 3v3.500c0 2-4 3.500-4 5.500s4 3.500 4 5.500V21"/></symbol>
+  <symbol id="i-chave" viewBox="0 0 24 24"><circle cx="8" cy="16" r="4"/><path d="M11 13l9-9M17 7l3 3M14 10l2 2"/></symbol>
+  <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6"/></symbol>
+  <symbol id="i-torre" viewBox="0 0 24 24"><path d="M6 21V9L5 8V4h3v2h2.500V4h3v2H16V4h3v4l-1 1v12zM10.500 21v-4a1.500 1.500 0 0 1 3 0v4"/></symbol>
+  <symbol id="i-coroa" viewBox="0 0 24 24"><path d="M4 19h16M4.500 16L3 7l5 4 4-6 4 6 5-4-1.500 9z"/></symbol>
+  <symbol id="i-entrar" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></symbol>
+  <symbol id="i-sair" viewBox="0 0 24 24"><path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17.500v.5"/></symbol>
+  <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.500 15.500L20 20"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
+  <symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></symbol>
+  <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M19 12H5M10 7l-5 5 5 5"/></symbol>
+  <symbol id="i-alianca" viewBox="0 0 24 24"><path d="M3 9l4-3 5 3 5-3 4 3v6l-4 3-5-3-5 3-4-3zM12 9v6"/></symbol>
+  <symbol id="i-caixa" viewBox="0 0 24 24"><path d="M4 13l2.500-8h11L20 13v6H4zM4 13h5l1 2.500h4l1-2.500h5"/></symbol>
+  <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-descer" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+</svg>

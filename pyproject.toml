@@ -4,7 +4,13 @@ version = "0.1.0"
 description = "Site da marca Targaryen: página servida por uma API FastAPI"
 requires-python = ">=3.12"
 dependencies = [
+  "alembic>=1.14",
   "fastapi>=0.168.4",
+  "psycopg[binary]>=3.2",
+  "pwdlib[argon2]>=0.2",
+  "pydantic-settings>=2.6",
+  "sqlalchemy>=2.0",
+  "tzdata>=2026.6",
 ]
 
 [dependency-groups]
@@ -28,10 +34,41 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
+target-version = "py312"
+src = ["app", "tests"]
 
 [tool.ruff.lint]
-# S = segurança, DTZ = datas sem fuso, FAST = FastAPI, B = erros comuns
-select = ["E", "F", "I", "B", "UP", "S", "DTZ", "FAST"]
+select = [
+  "E", "W",   # estilo básico (pycodestyle)
+  "F",        # erros de verdade: nome que não existe, import sem uso
+  "I",        # ordem dos imports
+  "B",        # erros comuns (bugbear)
+  "UP",       # jeito antigo de escrever que o Python 3.12 já substituiu
+  "S",        # segurança
+  "DTZ",      # datas sem fuso
+  "FAST",     # FastAPI
+  "ASYNC",    # chamada que trava dentro de função async
+  "SIM",      # código que dá para simplificar
+  "C4",       # listas e dicionários montados do jeito longo
+  "RET",      # return sobrando ou faltando
+  "PTH",      # pathlib no lugar de os.path
+  "PT",       # estilo dos testes do pytest
+  "T20",      # print esquecido (use logging)
+  "N",        # nomes: função minúscula, classe com Maiúscula
+  "RUF",      # regras do próprio ruff
+]
 
 [tool.ruff.lint.per-file-ignores]
+# Em teste, assert e senha de mentira são normais.
 "tests/*" = ["S101", "S105", "S106"]
+# Contas com matriz: X e Y maiúsculos são o costume, e o sorteio é só do desenho.
+"ferramentas/*" = ["N803", "N806", "S311", "T201"]
+# Arquivo gerado pelo Alembic: listas do banco saem em uma linha só.
+"migrations/versions/*" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.format]
+quote-style = "double"
+docstring-code-format = true

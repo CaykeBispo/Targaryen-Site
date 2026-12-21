@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Entrar — Casa Targaryen</title>
+    <meta
+      name="description"
+      content="Entrada dos membros da Casa Targaryen para o painel da casa."
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0a0808" />
+    <meta property="og:title" content="Entrar — Casa Targaryen" />
+    <meta
+      property="og:description"
+      content="Entrada dos membros da Casa Targaryen para o painel da casa."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/png" href="/img/favicon.png" />
+    <link rel="apple-touch-icon" href="/img/logo-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/publico.css" />
+  </head>
+  <body class="publico">
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <header id="topo"></header>
+
+    <main id="conteudo">
+      <div class="login">
+        <div class="login__fundo" aria-hidden="true">
+          <span class="login__calor"></span>
+          <span class="login__calor login__calor--2"></span>
+          <canvas id="fagulhas"></canvas>
+        </div>
+
+        <div class="login__quadro">
+          <img class="login__brasao" src="/img/logo-192.png" alt="" width="96" height="96" />
+          <h1>Entrar</h1>
+          <p class="secundario" id="instrucao">Diga quem é você para abrir o painel da casa.</p>
+
+          <form id="login" novalidate>
+            <div class="campo">
+              <label for="usuario">Usuário</label>
+              <input
+                type="text"
+                id="usuario"
+                name="usuario"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-describedby="retorno"
+                required
+              />
+            </div>
+
+            <div class="login__senha" id="etapa-senha" hidden>
+              <div>
+                <img class="login__rachadura" src="/img/rachadura.svg" alt="" />
+                <div class="campo">
+                  <label for="senha">Senha</label>
+                  <div class="login__segredo">
+                    <input
+                      type="password"
+                      id="senha"
+                      name="senha"
+                      autocomplete="current-password"
+                      aria-describedby="retorno"
+                      required
+                    />
+                    <button
+                      type="button"
+                      id="ver-senha"
+                      aria-pressed="false"
+                      aria-label="Mostrar senha"
+                    >
+                      Mostrar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="retorno" aria-live="polite"></div>
+            <button class="botao" type="submit" id="avancar">Continuar</button>
+          </form>
+          <div id="demo"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer id="rodape"></footer>
+
+    <noscript
+      ><p class="miolo">
+        Este site precisa de JavaScript ligado para mostrar as notícias, os membros e os
+        formulários.
+      </p></noscript
+    >
+    <script type="module" src="/js/entrar.js"></script>
+  </body>
+</html>

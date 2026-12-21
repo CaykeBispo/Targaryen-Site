@@ -15,6 +15,20 @@ uv run fastapi dev   # liga o servidor em http://127.0.0.1:8000
 - `/api/saude` responde `{"status": "ok"}`.
 - `/docs` mostra a documentação da API (só no desenvolvimento).
 
+## Ligar o banco (Supabase)
+
+1. Copie `.env.example` para `.env` e preencha `DATABASE_URL` com o endereço do Supabase (botão Connect, Transaction pooler, porta 6543).
+2. Crie as tabelas e o primeiro líder:
+
+```bash
+uv run alembic upgrade head
+uv run python -m app.comandos criar-lider
+```
+
+Se o líder esquecer a senha, gere uma provisória com `uv run python -m app.comandos nova-senha`. Para os outros membros, isso se faz no painel.
+
+Sem `DATABASE_URL` as páginas abrem, mas o login responde 503.
+
 ## Conferir
 
 ```bash
@@ -40,6 +54,8 @@ A cada `git commit`, só os arquivos do commit são conferidos:
 
 Não rode `pre-commit install`: quem chama o pre-commit é o husky. Ao atualizar o ruff, mude a versão no `uv.lock` e no `.pre-commit-config.yaml` juntas.
 
+Os testes de dados precisam de `DATABASE_URL_TESTE`: um Postgres no seu computador, com nome terminado em `_teste`. Eles apagam tudo nesse banco. Sem a variável, são pulados. Acrescente `?options=-ctimezone%3DUTC` ao endereço, para o banco responder no mesmo fuso do Supabase.
+
 ## Publicar na Vercel
 
-A Vercel reconhece o FastAPI sozinha, pelo `pyproject.toml` (`app.main:app`). Basta importar este repositório em https://vercel.com/new ou rodar `vercel deploy` na raiz. Não há variável de ambiente obrigatória.
+A Vercel reconhece o FastAPI sozinha, pelo `pyproject.toml` (`app.main:app`). Basta importar este repositório em https://vercel.com/new ou rodar `vercel deploy` na raiz. Para o login funcionar, cadastre `DATABASE_URL` nas variáveis do projeto, só no ambiente Production.
