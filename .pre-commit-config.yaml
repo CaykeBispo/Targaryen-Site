@@ -1,0 +1,13 @@
+# Quem chama é o husky (.husky/pre-commit). Não rode "pre-commit install": os dois usam o mesmo hook.
+minimum_pre_commit_version: '4.0.0'
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # A mesma versão do ruff no uv.lock: as duas mudam juntas.
+    rev: v0.17.8
+    hooks:
+      # Com --fix, o lint vem antes do formatador.
+      - id: ruff-check
+        args: [--fix]
+      # Só Python: Markdown fica com o Prettier.
+      - id: ruff-format
+        types_or: [python, pyi]

@@ -1,0 +1,2 @@
+# LF em toda máquina: o Prettier exige, e o hook do husky não roda com CRLF.
+* text=auto eol=lf

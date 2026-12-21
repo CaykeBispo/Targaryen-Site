@@ -1,0 +1,5 @@
+# Python: ruff, pelo pre-commit (.pre-commit-config.yaml)
+uv run --frozen pre-commit run
+
+# JavaScript, HTML, CSS, JSON, YAML e Markdown: ESLint e Prettier (lint-staged.config.js)
+lint-staged

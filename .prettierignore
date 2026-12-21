@@ -1,0 +1,13 @@
+# O Prettier cuida de HTML, CSS, JavaScript e Markdown. Python fica com o ruff.
+.venv/
+.vercel/
+.pytest_cache/
+.ruff_cache/
+uv.lock
+
+# Imagens e originais do dono: não são reescritos.
+Assets/
+site/img/
+
+# Skills de terceiros e configuração local do Claude Code.
+.claude/
