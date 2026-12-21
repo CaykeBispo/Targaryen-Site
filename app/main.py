@@ -1,6 +1,7 @@
 """Servidor do site Targaryen: entrega as páginas e responde à API."""
 
 import logging
+import mimetypes
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Request
@@ -25,6 +26,9 @@ def conferir_origem(request: Request) -> None:
     if origem and urlsplit(origem).netloc != request.headers.get("host"):
         raise ErroApp(403, "ORIGEM_RECUSADA", "Pedido recusado.")
 
+
+# O Python da Vercel não conhece .webp e mandaria as imagens sem o tipo certo.
+mimetypes.add_type("image/webp", ".webp")
 
 app = FastAPI(
     title="API do site Targaryen",
