@@ -1,0 +1,81 @@
+name: Verificações
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Um push novo no mesmo pull request cancela a rodada anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  javascript:
+    name: ESLint e Prettier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: Prettier
+        if: ${{ !cancelled() }}
+        run: npm run format:check
+
+  ruff:
+    name: Ruff
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # O setup-uv não publica mais tag curta (v10): a versão vai completa.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: '3.12'
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run --no-sync ruff check .
+      - name: Formatação
+        if: ${{ !cancelled() }}
+        run: uv run --no-sync ruff format --check .
+
+  pytest:
+    name: Pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # Banco descartável, só desta rodada. Sem ele os testes de dados seriam pulados.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: teste
+          POSTGRES_DB: targaryen_teste
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d targaryen_teste"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL_TESTE: postgresql://postgres:teste@localhost:5432/targaryen_teste?options=-ctimezone%3DUTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: '3.12'
+      - run: uv sync --locked
+      - run: uv run --no-sync pytest

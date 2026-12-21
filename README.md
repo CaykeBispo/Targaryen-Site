@@ -56,6 +56,10 @@ Não rode `pre-commit install`: quem chama o pre-commit é o husky. Ao atualizar
 
 Os testes de dados precisam de `DATABASE_URL_TESTE`: um Postgres no seu computador, com nome terminado em `_teste`. Eles apagam tudo nesse banco. Sem a variável, são pulados. Acrescente `?options=-ctimezone%3DUTC` ao endereço, para o banco responder no mesmo fuso do Supabase.
 
+## Conferência nos pull requests
+
+O GitHub Actions (`.github/workflows/verificacoes.yml`) roda ESLint, Prettier, ruff e pytest em todo pull request, com um Postgres descartável para os testes de dados.
+
 ## Publicar na Vercel
 
 A Vercel reconhece o FastAPI sozinha, pelo `pyproject.toml` (`app.main:app`). Basta importar este repositório em https://vercel.com/new ou rodar `vercel deploy` na raiz. Para o login funcionar, cadastre `DATABASE_URL` nas variáveis do projeto, só no ambiente Production.
