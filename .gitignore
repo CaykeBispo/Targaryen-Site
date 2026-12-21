@@ -6,3 +6,6 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+
+# Instruções para agentes de IA: ficam só na máquina
+AGENTS.md
