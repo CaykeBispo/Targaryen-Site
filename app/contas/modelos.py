@@ -53,6 +53,14 @@ class Membro(Base):
             unique=True,
             postgresql_where=text("desligado_em IS NULL"),
         ),
+        CheckConstraint(
+            "exercito IS NULL OR exercito IN ('targaryen', 'mantos_dourados')",
+            name="exercito_conhecido",
+        ),
+        CheckConstraint(
+            "origem IN ('cadastro_admin', 'pedido_acesso')",
+            name="origem_conhecida",
+        ),
     )
 
     id: Mapped[Id]
@@ -65,6 +73,10 @@ class Membro(Base):
     desde: Mapped[CriadoEm]
     # Desligar só marca a data: ponto e notícias da pessoa continuam no histórico.
     desligado_em: Mapped[datetime | None]
+    # Discord e exército entram no pedido de acesso; membros antigos podem ficar sem os dois.
+    discord: Mapped[str | None]
+    exercito: Mapped[str | None]
+    origem: Mapped[str] = mapped_column(server_default=text("'cadastro_admin'"))
     cargo: Mapped[Cargo] = relationship(lazy="joined", innerjoin=True)
 
 

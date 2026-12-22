@@ -101,4 +101,5 @@ def test_visao_geral(entrar_como, banco):
     ]
     assert [s["total"] for s in r["membros_por_semana"]] == [0, 0, 0, 0, 1, 1, 1, 2]
     assert bia.get("/api/painel/resumo").json()["respostas_pendentes"] is None
+    assert bia.get("/api/painel/resumo").json()["pedidos_pendentes"] is None
     assert bia.get("/api/resumo").json() == {"membros": 2, "em_servico": 1}

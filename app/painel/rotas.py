@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.acesso.modelos import PedidoAcesso
 from app.banco import FUSO, BancoDep, agora
 from app.contas.dependencias import MembroDep
 from app.contas.modelos import Membro
@@ -52,6 +53,7 @@ class VisaoGeral(BaseModel):
     em_servico: list[EmServico]
     minutos_semana: int
     respostas_pendentes: int | None
+    pedidos_pendentes: int | None
     servico_por_dia: list[ServicoDoDia]
     membros_por_cargo: list[TotalDoCargo]
     membros_por_semana: list[TotalDaSemana]
@@ -102,6 +104,9 @@ def visao_geral(eu: MembroDep, banco: BancoDep) -> VisaoGeral:
     pendentes = None
     if "formularios:avaliar" in eu.cargo.escopos:
         pendentes = banco.scalar(select(func.count()).where(Resposta.status == "pendente"))
+    pedidos = None
+    if "membros:cadastrar" in eu.cargo.escopos:
+        pedidos = banco.scalar(select(func.count()).where(PedidoAcesso.status == "pendente"))
     return VisaoGeral(
         membros=sum(total for _, total in cargos),
         em_servico=[
@@ -112,6 +117,7 @@ def visao_geral(eu: MembroDep, banco: BancoDep) -> VisaoGeral:
         ],
         minutos_semana=sum(d.minutos for d in por_dia),
         respostas_pendentes=pendentes,
+        pedidos_pendentes=pedidos,
         servico_por_dia=por_dia,
         membros_por_cargo=[TotalDoCargo(cargo=c.nome, total=total) for c, total in cargos],
         membros_por_semana=_membros_por_semana(banco, hoje),

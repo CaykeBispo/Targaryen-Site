@@ -20,6 +20,8 @@ PUBLICAS = {
     ("GET", "/api/noticias/{noticia_id}"),
     ("GET", "/api/formularios"),  # com ?todos=1 exige permissão, conferido em test_formularios
     ("POST", "/api/formularios/{formulario_id}/respostas"),
+    ("POST", "/api/acesso/consultar"),
+    ("POST", "/api/acesso/pedidos"),
 }
 # Só pedem login; qualquer cargo pode.
 SEM_ESCOPO = {
