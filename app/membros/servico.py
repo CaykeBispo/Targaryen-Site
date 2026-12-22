@@ -86,6 +86,7 @@ def cadastrar(
         senha_hash=resumo,
         senha_provisoria=True,
         cargo=cargo,
+        origem="cadastro_admin",
     )
     banco.add(membro)
     try:

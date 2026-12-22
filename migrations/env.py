@@ -1,6 +1,7 @@
 from alembic import context
 
 # Todo módulo com tabela precisa ser importado aqui; senão o Alembic não a enxerga.
+import app.acesso.modelos
 import app.contas.modelos
 import app.formularios.modelos
 import app.limite

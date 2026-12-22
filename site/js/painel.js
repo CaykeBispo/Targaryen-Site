@@ -19,7 +19,13 @@ import {
   vazio as dormindo,
 } from './comum.js';
 import { config } from './config.js';
-import { escopos as catalogoDeEscopos, iconesDeFormulario, tiposDePergunta } from './conteudo.js';
+import {
+  escopos as catalogoDeEscopos,
+  exercitos,
+  iconesDeFormulario,
+  nomeDoExercito,
+  tiposDePergunta,
+} from './conteudo.js';
 import { colunas, linha, barras, verEmTabela } from './graficos.js';
 
 const estado = { sessao: null, aoSair: [] };
@@ -31,6 +37,13 @@ const VISTAS = [
   { id: 'visao', rotulo: 'Visão geral', icone: 'grafico', desenhar: vistaVisao },
   { id: 'ponto', rotulo: 'Ponto', icone: 'ampulheta', escopo: 'ponto:bater', desenhar: vistaPonto },
   { id: 'membros', rotulo: 'Membros', icone: 'pessoas', desenhar: vistaMembros },
+  {
+    id: 'pedidos',
+    rotulo: 'Pedidos de acesso',
+    icone: 'pergaminho',
+    escopo: 'membros:cadastrar',
+    desenhar: vistaPedidos,
+  },
   {
     id: 'cargos',
     rotulo: 'Cargos e permissões',
@@ -400,6 +413,15 @@ function vistaVisao(alvo) {
                 h('dd', {}, numero(r.respostas_pendentes)),
                 r.respostas_pendentes ? h('a', { href: '#/respostas' }, 'Avaliar') : null,
               ),
+          r.pedidos_pendentes == null
+            ? null
+            : h(
+                'div',
+                {},
+                h('dt', {}, 'Pedidos de acesso'),
+                h('dd', {}, numero(r.pedidos_pendentes)),
+                r.pedidos_pendentes ? h('a', { href: '#/pedidos' }, 'Analisar') : null,
+              ),
         ),
         h(
           'div',
@@ -608,7 +630,8 @@ function vistaMembros(alvo) {
   carregar(
     alvo,
     async () => {
-      const [membros, cargos] = await Promise.all([api('/api/membros'), api('/api/cargos')]);
+      const lista = pode('membros:cadastrar') ? '/api/painel/membros' : '/api/membros';
+      const [membros, cargos] = await Promise.all([api(lista), api('/api/cargos')]);
       return { membros: membros.itens, cargos: cargos.itens };
     },
     ({ membros, cargos }) => {
@@ -623,6 +646,67 @@ function vistaMembros(alvo) {
       const contagem = h('p', { class: 'quadro__sub', 'aria-live': 'polite' });
       const opcoesDeCargo = (atual) =>
         cargos.map((c) => h('option', { value: c.id, selected: c.id === atual }, c.nome));
+
+      function mudarExercito(m) {
+        janela(`Exército de ${m.nome}`, (fechar) =>
+          formularioDeJanela({
+            fechar,
+            rotulo: 'Salvar exército',
+            campos: [
+              campo(
+                'm-exercito',
+                'Exército',
+                h(
+                  'select',
+                  { name: 'exercito' },
+                  h('option', { value: '' }, 'Ainda sem exército'),
+                  Object.entries(exercitos).map(([id, nome]) =>
+                    h('option', { value: id, selected: m.exercito === id }, nome),
+                  ),
+                ),
+                'A pessoa não troca o próprio exército. A correção fica registrada.',
+              ),
+            ],
+            enviar: async (form) => {
+              await api(`/api/membros/${m.id}/exercito`, {
+                metodo: 'PATCH',
+                corpo: { exercito: form.elements.exercito.value || null },
+              });
+              avisar(`Exército de ${m.nome} atualizado.`);
+              ir();
+            },
+          }),
+        );
+      }
+
+      function ficha(m) {
+        janela(m.nome, () =>
+          h(
+            'dl',
+            { class: 'ficha' },
+            h('div', {}, h('dt', {}, 'Nome no RP'), h('dd', {}, m.nome)),
+            h('div', {}, h('dt', {}, 'Cargo'), h('dd', {}, m.cargo.nome)),
+            h('div', {}, h('dt', {}, 'Exército'), h('dd', {}, nomeDoExercito(m.exercito))),
+            pode('membros:cadastrar')
+              ? h('div', {}, h('dt', {}, 'Discord'), h('dd', {}, m.discord || 'Não informado'))
+              : null,
+            pode('membros:cadastrar')
+              ? h(
+                  'div',
+                  {},
+                  h('dt', {}, 'Entrada'),
+                  h(
+                    'dd',
+                    {},
+                    m.origem === 'pedido_acesso'
+                      ? 'Juramento e liberação'
+                      : 'Cadastro do administrador',
+                  ),
+                )
+              : null,
+          ),
+        );
+      }
 
       function mudarCargo(m) {
         janela(`Cargo de ${m.nome}`, (fechar) =>
@@ -698,13 +782,23 @@ function vistaMembros(alvo) {
             [
               { nome: 'Nome' },
               { nome: 'Cargo' },
+              { nome: 'Exército' },
               { nome: 'Na casa desde' },
               { nome: 'Serviço' },
               ...(comAcoes ? [{ nome: 'Ações', direita: true }] : []),
             ],
             visiveis.map((m) => [
-              m.nome,
+              h(
+                'button',
+                {
+                  class: 'botao botao--quieto botao--menor',
+                  type: 'button',
+                  onclick: () => ficha(m),
+                },
+                m.nome,
+              ),
               m.cargo.nome,
+              nomeDoExercito(m.exercito),
               data(m.desde),
               h(
                 'span',
@@ -742,6 +836,19 @@ function vistaMembros(alvo) {
                               onclick: () => mudarCargo(m),
                             },
                             icone('lapis'),
+                          )
+                        : null,
+                      pode('membros:editar') && alcanca(m.cargo)
+                        ? h(
+                            'button',
+                            {
+                              class: 'botao-icone',
+                              type: 'button',
+                              'aria-label': `Mudar o exército de ${m.nome}`,
+                              title: 'Mudar exército',
+                              onclick: () => mudarExercito(m),
+                            },
+                            icone('escudo'),
                           )
                         : null,
                       pode('membros:remover') &&
@@ -862,6 +969,176 @@ function vistaMembros(alvo) {
       ];
     },
   );
+}
+
+// ---------- Pedidos de acesso ----------
+function vistaPedidos(alvo) {
+  const situacoes = [
+    ['pendente', 'Pendentes'],
+    ['aprovado', 'Aprovados'],
+    ['recusado', 'Recusados'],
+  ];
+  let situacao = 'pendente';
+  const corpo = h('div', {});
+  const filtro = h('div', { class: 'filtro', role: 'group', 'aria-label': 'Situação' });
+  let cargos = [];
+
+  async function garantirCargos() {
+    if (!cargos.length) cargos = (await api('/api/cargos')).itens;
+    return cargos;
+  }
+
+  function recrutaDe(exercito) {
+    const nome =
+      exercito === 'mantos_dourados' ? 'Recruta dos Mantos Dourados' : 'Recruta Targaryen';
+    return cargos.find((c) => c.nome === nome) || cargos.at(-1);
+  }
+
+  async function liberar(p) {
+    await garantirCargos();
+    const alcance = cargos.filter(alcanca);
+    const padrao = recrutaDe(p.exercito);
+    janela(`Liberar ${p.nome_rp}`, (fechar) =>
+      formularioDeJanela({
+        fechar,
+        rotulo: 'Liberar',
+        campos: [
+          h(
+            'p',
+            {},
+            `${p.nome_rp} jurou lealdade e pediu entrada no exército ${nomeDoExercito(p.exercito)}. Liberar o acesso?`,
+          ),
+          campo(
+            'p-cargo',
+            'Cargo inicial',
+            h(
+              'select',
+              { name: 'cargo_id' },
+              alcance.map((c) =>
+                h('option', { value: c.id, selected: c.id === padrao?.id }, c.nome),
+              ),
+            ),
+          ),
+        ],
+        enviar: async (form) => {
+          await api(`/api/acesso/pedidos/${p.id}/liberar`, {
+            metodo: 'POST',
+            corpo: { cargo_id: Number(form.elements.cargo_id.value) },
+          });
+          avisar(`Acesso liberado. ${p.nome_rp} já pode entrar.`);
+          ir();
+        },
+      }),
+    );
+  }
+
+  function recusar(p) {
+    janela(`Recusar ${p.nome_rp}`, (fechar) =>
+      formularioDeJanela({
+        fechar,
+        rotulo: 'Recusar',
+        campos: [
+          campo(
+            'p-motivo',
+            'Motivo',
+            h('textarea', { name: 'motivo', maxlength: '240' }),
+            'Opcional. A pessoa vê este recado ao consultar o nome.',
+          ),
+        ],
+        enviar: async (form) => {
+          await api(`/api/acesso/pedidos/${p.id}/recusar`, {
+            metodo: 'POST',
+            corpo: { motivo: form.elements.motivo.value.trim() || null },
+          });
+          avisar(`Pedido de ${p.nome_rp} recusado.`);
+          ir();
+        },
+      }),
+    );
+  }
+
+  function listar() {
+    filtro.replaceChildren(
+      ...situacoes.map(([id, nome]) =>
+        h(
+          'button',
+          {
+            class: 'botao botao--fio botao--menor',
+            type: 'button',
+            'aria-pressed': String(id === situacao),
+            onclick: () => {
+              situacao = id;
+              listar();
+            },
+          },
+          nome,
+        ),
+      ),
+    );
+    carregar(
+      corpo,
+      () => api('/api/acesso/pedidos', { busca: { status: situacao } }),
+      ({ itens }) => {
+        if (!itens.length)
+          return dormindo(
+            situacao === 'pendente'
+              ? 'Nenhum pedido aguardando. Quando alguém jurar lealdade, o pedido aparece aqui.'
+              : 'Nenhum pedido nesta situação.',
+            true,
+          );
+        return itens.map((p) =>
+          h(
+            'article',
+            { class: 'resposta' },
+            h(
+              'div',
+              { class: 'resposta__topo' },
+              h('h3', {}, p.nome_rp),
+              h('span', {}, `Jurou em ${diaEHora(p.jurado_em)}`),
+            ),
+            h(
+              'dl',
+              {},
+              h('div', {}, h('dt', {}, 'Nome no RP'), h('dd', {}, p.nome_rp)),
+              h('div', {}, h('dt', {}, 'Nome do Discord'), h('dd', {}, p.discord)),
+              h('div', {}, h('dt', {}, 'Exército'), h('dd', {}, nomeDoExercito(p.exercito))),
+              p.motivo_recusa
+                ? h('div', {}, h('dt', {}, 'Motivo'), h('dd', {}, p.motivo_recusa))
+                : null,
+            ),
+            situacao === 'pendente'
+              ? h(
+                  'div',
+                  { class: 'resposta__acoes' },
+                  h(
+                    'button',
+                    { class: 'botao botao--menor', type: 'button', onclick: () => liberar(p) },
+                    icone('check'),
+                    'Liberar',
+                  ),
+                  h(
+                    'button',
+                    {
+                      class: 'botao botao--fio botao--menor',
+                      type: 'button',
+                      onclick: () => recusar(p),
+                    },
+                    'Recusar',
+                  ),
+                )
+              : null,
+          ),
+        );
+      },
+    );
+  }
+
+  alvo.replaceChildren(
+    cabecalho('Pedidos de acesso', 'Quem jurou lealdade e espera a liberação da casa.'),
+    filtro,
+    corpo,
+  );
+  listar();
 }
 
 // ---------- Cargos e permissões ----------
@@ -1871,6 +2148,7 @@ function blocoEu() {
     { class: 'eu' },
     h('strong', {}, membro.nome),
     h('span', { class: 'eu__cargo' }, membro.cargo.nome),
+    h('span', { class: 'eu__cargo' }, nomeDoExercito(membro.exercito)),
     h(
       'div',
       { class: 'eu__acoes' },

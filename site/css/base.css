@@ -19,6 +19,9 @@
   --incandescente: #ffc6a0; /* brasa no ponto mais quente: clarão, letras em chamas */
   --calor: color-mix(in srgb, var(--brasa) 26%, transparent);
   --sombra: color-mix(in srgb, var(--preto) 72%, transparent);
+  --pergaminho: color-mix(in srgb, var(--filete) 32%, var(--prata));
+  --pergaminho-sombra: color-mix(in srgb, var(--filete) 55%, var(--carvao));
+  --tinta: color-mix(in srgb, var(--preto) 82%, var(--sangue));
 
   --titulo: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif;
   --texto: 'Spectral', Georgia, 'Times New Roman', serif;

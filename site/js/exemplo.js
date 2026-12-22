@@ -312,6 +312,7 @@ function criarBanco() {
     noticias,
     respostas,
     formularios: structuredClone(FORMULARIOS_DE_EXEMPLO),
+    pedidos: [],
     proximo: 1000,
   };
 }
@@ -363,6 +364,7 @@ function membroPublico(bd, m) {
     cargo: { id: c.id, nome: c.nome, ordem: c.ordem },
     desde: m.desde,
     em_servico: emServico(bd, m),
+    exercito: m.exercito || null,
   };
 }
 function listaDeMembros(bd) {
@@ -567,6 +569,61 @@ const ROTAS = [
   ],
 
   ['GET', /^\/api\/membros$/, ({ bd }) => ({ itens: listaDeMembros(bd) })],
+  [
+    'POST',
+    /^\/api\/acesso\/consultar$/,
+    ({ bd, corpo }) => {
+      const chave = texto(corpo.nome).toLowerCase();
+      const membro = bd.membros.find((m) => m.usuario === chave || m.nome.toLowerCase() === chave);
+      if (membro) return { situacao: 'membro', pode_pedir: false };
+      const pedido = (bd.pedidos || []).find((p) => p.nome_rp.toLowerCase() === chave);
+      if (pedido?.status === 'pendente')
+        return {
+          situacao: 'pendente',
+          nome_rp: pedido.nome_rp,
+          exercito: pedido.exercito,
+          pode_pedir: false,
+        };
+      if (pedido?.status === 'recusado')
+        return {
+          situacao: 'recusado',
+          nome_rp: pedido.nome_rp,
+          exercito: pedido.exercito,
+          motivo: pedido.motivo_recusa,
+          pode_pedir: true,
+        };
+      return { situacao: 'desconhecido', pode_pedir: true };
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/acesso\/pedidos$/,
+    ({ bd, corpo }) => {
+      bd.pedidos ||= [];
+      const novo = {
+        id: bd.proximo++,
+        nome_rp: texto(corpo.nome_rp),
+        discord: texto(corpo.discord).toLowerCase(),
+        exercito: corpo.exercito,
+        status: 'pendente',
+        jurado_em: iso(Date.now()),
+        analisado_em: null,
+        motivo_recusa: null,
+        membro_id: null,
+      };
+      bd.pedidos.push(novo);
+      return { id: novo.id, status: 'pendente', nome_rp: novo.nome_rp, exercito: novo.exercito };
+    },
+  ],
+  [
+    'GET',
+    /^\/api\/acesso\/pedidos$/,
+    ({ bd, eu, busca }) => {
+      exigir(bd, eu, 'membros:cadastrar');
+      const status = busca.status || 'pendente';
+      return { itens: (bd.pedidos || []).filter((p) => p.status === status) };
+    },
+  ],
   [
     'POST',
     /^\/api\/membros$/,
@@ -920,6 +977,9 @@ const ROTAS = [
         minutos_semana: servico_por_dia.reduce((s, d) => s + d.minutos, 0),
         respostas_pendentes: pode.includes('formularios:avaliar')
           ? bd.respostas.filter((r) => r.status === 'pendente').length
+          : null,
+        pedidos_pendentes: pode.includes('membros:cadastrar')
+          ? (bd.pedidos || []).filter((p) => p.status === 'pendente').length
           : null,
         servico_por_dia,
         membros_por_cargo: [...bd.cargos]
