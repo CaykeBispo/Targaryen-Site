@@ -21,7 +21,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/css/base.css" />
@@ -174,24 +174,22 @@
                 <div class="exercitos__opcoes">
                   <label class="exercito exercito--targaryen">
                     <input type="radio" name="exercito" value="targaryen" />
-                    <img src="/img/logo-96.png" alt="" width="48" height="48" />
+                    <img src="/img/escudo-targaryen.png" alt="" width="56" height="64" />
                     <span>Targaryen</span>
                   </label>
                   <label class="exercito exercito--mantos">
                     <input type="radio" name="exercito" value="mantos_dourados" />
-                    <span class="exercito__manto" aria-hidden="true"></span>
+                    <img src="/img/escudo-mantos-dourados.png" alt="" width="56" height="64" />
                     <span>Mantos Dourados</span>
                   </label>
                   <label class="exercito exercito--brancos">
                     <input type="radio" name="exercito" value="mantos_brancos" />
-                    <span class="exercito__manto" aria-hidden="true"></span>
+                    <img src="/img/escudo-mantos-brancos.png" alt="" width="56" height="64" />
                     <span>Mantos Brancos</span>
                   </label>
                   <label class="exercito exercito--nobres">
                     <input type="radio" name="exercito" value="nobres" />
-                    <svg class="icone exercito__coroa" aria-hidden="true">
-                      <use href="/img/icones.svg#i-coroa" />
-                    </svg>
+                    <img src="/img/escudo-nobre.png" alt="" width="56" height="64" />
                     <span>Nobres</span>
                   </label>
                 </div>
@@ -222,16 +220,30 @@
 
           <section class="juramento" id="juramento" hidden>
             <article class="pergaminho" id="pergaminho-voto" data-exercito="">
-              <div class="pergaminho__rolo pergaminho__rolo--cima" aria-hidden="true"></div>
-              <div class="pergaminho__folha">
-                <h2>Juramento de Lealdade</h2>
-                <p class="pergaminho__casa" id="voto-casa"></p>
-                <div class="pergaminho__texto" id="voto-texto"></div>
-                <div class="pergaminho__selo" id="selo" hidden>
-                  <img src="/img/logo-96.png" alt="" width="56" height="56" />
+              <img
+                class="pergaminho__fechado"
+                src="/img/pergaminho-fechado.webp"
+                alt=""
+                width="520"
+                height="144"
+              />
+              <div class="pergaminho__aberto">
+                <img
+                  class="pergaminho__arte"
+                  src="/img/pergaminho-aberto.webp"
+                  alt=""
+                  width="520"
+                  height="696"
+                />
+                <div class="pergaminho__miolo">
+                  <h2>Juramento de Lealdade</h2>
+                  <p class="pergaminho__casa" id="voto-casa"></p>
+                  <div class="pergaminho__texto" id="voto-texto"></div>
+                  <div class="pergaminho__selo" id="selo" hidden>
+                    <img src="/img/logo-96.png" alt="" width="56" height="56" />
+                  </div>
                 </div>
               </div>
-              <div class="pergaminho__rolo pergaminho__rolo--baixo" aria-hidden="true"></div>
             </article>
             <div class="juramento__lado">
               <label class="juramento__voto">
@@ -245,13 +257,27 @@
 
           <section class="juramento" id="espera" hidden>
             <article class="pergaminho pergaminho--espera" id="pergaminho-espera">
-              <div class="pergaminho__rolo pergaminho__rolo--cima" aria-hidden="true"></div>
-              <div class="pergaminho__folha">
-                <h2>Aguardando liberação..</h2>
-                <p class="pergaminho__texto" id="espera-texto"></p>
-                <p class="pergaminho__discord" id="espera-discord"></p>
+              <img
+                class="pergaminho__fechado"
+                src="/img/pergaminho-fechado.webp"
+                alt=""
+                width="520"
+                height="144"
+              />
+              <div class="pergaminho__aberto">
+                <img
+                  class="pergaminho__arte"
+                  src="/img/pergaminho-aberto.webp"
+                  alt=""
+                  width="520"
+                  height="696"
+                />
+                <div class="pergaminho__miolo">
+                  <h2>Aguardando liberação..</h2>
+                  <p class="pergaminho__texto" id="espera-texto"></p>
+                  <p class="pergaminho__discord" id="espera-discord"></p>
+                </div>
               </div>
-              <div class="pergaminho__rolo pergaminho__rolo--baixo" aria-hidden="true"></div>
             </article>
             <button class="botao" type="button" id="voltar-espera">Voltar à entrada</button>
           </section>

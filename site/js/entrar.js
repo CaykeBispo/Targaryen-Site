@@ -196,17 +196,55 @@ function abrirResumo() {
   resumo.hidden = false;
 }
 
+function esperarAnimacao(alvo, nome) {
+  return new Promise((ok) => {
+    let feito = false;
+    const acabar = () => {
+      if (feito) return;
+      feito = true;
+      alvo.removeEventListener('animationend', fim);
+      ok();
+    };
+    const fim = (evento) => {
+      if (evento.target !== alvo || (nome && evento.animationName !== nome)) return;
+      acabar();
+    };
+    alvo.addEventListener('animationend', fim);
+    setTimeout(acabar, 2600);
+  });
+}
+
+function abrirPergaminho(pergaminho, cenaJuramento, aoFim) {
+  pergaminho.classList.remove('pergaminho--abre', 'pergaminho--fecha', 'pergaminho--escrito');
+  cenaJuramento.classList.remove('juramento--pronto');
+  if (menosMovimento) {
+    pergaminho.classList.add('pergaminho--escrito');
+    cenaJuramento.classList.add('juramento--pronto');
+    aoFim?.();
+    return;
+  }
+  pergaminho.classList.add('pergaminho--abre');
+  esperarAnimacao(pergaminho.querySelector('.pergaminho__aberto'), 'folha-abre').then(() => {
+    pergaminho.classList.add('pergaminho--escrito');
+    cenaJuramento.classList.add('juramento--pronto');
+    aoFim?.();
+  });
+}
+
+function fecharPergaminho(pergaminho) {
+  if (menosMovimento) return Promise.resolve();
+  pergaminho.classList.remove('pergaminho--abre');
+  pergaminho.classList.add('pergaminho--fecha');
+  return esperarAnimacao(pergaminho, 'pergaminho-recua');
+}
+
 function abrirJuramento() {
   esconderTudo();
   cena.classList.add('login--pergaminho');
   preencherJuramento();
   juramento.hidden = false;
-  const folha = document.getElementById('pergaminho-voto');
-  folha.classList.remove('pergaminho--abre', 'pergaminho--fecha');
-  if (!menosMovimento) {
-    folha.classList.add('pergaminho--abre');
-  }
-  juro.focus();
+  window.scrollTo({ top: 0, behavior: menosMovimento ? 'auto' : 'smooth' });
+  abrirPergaminho(document.getElementById('pergaminho-voto'), juramento, () => juro.focus());
 }
 
 function mostrarEspera(dados) {
@@ -218,9 +256,8 @@ function mostrarEspera(dados) {
     ? `Discord informado: ${dados.discord}`
     : '';
   espera.hidden = false;
-  const folha = document.getElementById('pergaminho-espera');
-  folha.classList.remove('pergaminho--abre');
-  if (!menosMovimento) folha.classList.add('pergaminho--abre');
+  window.scrollTo({ top: 0, behavior: menosMovimento ? 'auto' : 'smooth' });
+  abrirPergaminho(document.getElementById('pergaminho-espera'), espera);
 }
 
 function marcarErro(id, texto) {
@@ -368,6 +405,7 @@ document.getElementById('voltar-entrada').addEventListener('click', voltarEntrad
 juro.addEventListener('change', () => {
   assinar.disabled = !juro.checked;
   selo.hidden = !juro.checked;
+  selo.classList.toggle('pergaminho__selo--bate', juro.checked && !menosMovimento);
 });
 
 assinar.addEventListener('click', async () => {
@@ -376,28 +414,27 @@ assinar.addEventListener('click', async () => {
   assinar.disabled = true;
   assinar.textContent = 'Selando o juramento…';
   const voto = document.getElementById('pergaminho-voto');
-  if (!menosMovimento) {
-    voto.classList.remove('pergaminho--abre');
-    voto.classList.add('pergaminho--fecha');
-    await new Promise((ok) => setTimeout(ok, 900));
-  }
   try {
-    const criado = await api('/api/acesso/pedidos', {
-      metodo: 'POST',
-      corpo: {
-        nome_rp: rascunho.nome_rp,
-        discord: rascunho.discord,
-        senha: rascunho.senha,
-        exercito: rascunho.exercito,
-        juramento: true,
-      },
-    });
+    const [criado] = await Promise.all([
+      api('/api/acesso/pedidos', {
+        metodo: 'POST',
+        corpo: {
+          nome_rp: rascunho.nome_rp,
+          discord: rascunho.discord,
+          senha: rascunho.senha,
+          exercito: rascunho.exercito,
+          juramento: true,
+        },
+      }),
+      fecharPergaminho(voto),
+    ]);
     rascunho.senha = '';
     mostrarEspera({ ...criado, discord: rascunho.discord });
   } catch (falha) {
     voto.classList.remove('pergaminho--fecha');
-    if (!menosMovimento) voto.classList.add('pergaminho--abre');
+    voto.classList.add('pergaminho--escrito');
     juramento.hidden = false;
+    juramento.classList.add('juramento--pronto');
     cena.classList.add('login--pergaminho');
     assinar.disabled = !juro.checked;
     assinar.textContent = 'Assinar o juramento';
