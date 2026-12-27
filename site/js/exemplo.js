@@ -539,8 +539,12 @@ function membroPublico(bd, m) {
 }
 function listaDeMembros(bd) {
   return bd.membros
-    .map((m) => membroPublico(bd, m))
-    .sort((a, b) => a.cargo.ordem - b.cargo.ordem || a.nome.localeCompare(b.nome, 'pt-BR'));
+    .map((m) => ({ lugar: m.posicao || Infinity, membro: membroPublico(bd, m) }))
+    .sort(
+      ({ lugar: x, membro: a }, { lugar: y, membro: b }) =>
+        a.cargo.ordem - b.cargo.ordem || (x === y ? a.nome.localeCompare(b.nome, 'pt-BR') : x - y),
+    )
+    .map(({ membro }) => membro);
 }
 const minutosDe = (p) =>
   Math.max(
@@ -883,6 +887,7 @@ const ROTAS = [
         throw erro(422, 'VALIDACAO', 'Corrija os campos marcados.', {
           cargo_id: 'Escolha um cargo.',
         });
+      if (m.cargo_id !== Number(corpo.cargo_id)) m.posicao = null;
       m.cargo_id = Number(corpo.cargo_id);
       return membroPublico(bd, m);
     },
@@ -978,6 +983,18 @@ const ROTAS = [
       exigir(bd, eu, 'cargos:gerenciar');
       corpo.ids.forEach((id, i) => {
         achar(bd.cargos, id).ordem = i + 1;
+      });
+      return null;
+    },
+  ],
+  [
+    'PUT',
+    /^\/api\/cargos\/(\d+)\/membros\/ordem$/,
+    ({ bd, eu, corpo, p }) => {
+      exigir(bd, eu, 'cargos:gerenciar');
+      const doCargo = bd.membros.filter((m) => m.cargo_id === achar(bd.cargos, p[0]).id);
+      corpo.ids.forEach((id, i) => {
+        achar(doCargo, id).posicao = i + 1;
       });
       return null;
     },

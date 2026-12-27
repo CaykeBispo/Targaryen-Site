@@ -242,6 +242,58 @@ def test_reordenar_cargos(lider):
     assert ordenar(daemon, topo, c, b, a) == 403
 
 
+def test_ordenar_as_pessoas_de_um_cargo(lider):
+    a, b = novo_cargo(lider, "Aa"), novo_cargo(lider, "Bb")
+    ana, bia, caio = (cadastrar(lider, u, a).json()["id"] for u in ("ana", "bia", "caio"))
+    davi = cadastrar(lider, "davi", b).json()["id"]
+
+    def ordenar(navegador, cargo, *ids):
+        r = navegador.put(f"/api/cargos/{cargo}/membros/ordem", json={"ids": ids})
+        return r.status_code
+
+    def pessoas():
+        return [m["id"] for m in lider.get("/api/membros").json()["itens"]][1:]
+
+    assert pessoas() == [ana, bia, caio, davi]  # sem ordem escolhida, vale o nome
+    assert ordenar(lider, a, caio, ana, bia) == 204
+    assert pessoas() == [caio, ana, bia, davi]
+    assert ordenar(lider, a, caio, ana) == 409  # faltou uma pessoa
+    assert ordenar(lider, a, caio, ana, ana) == 409  # repetida
+    assert ordenar(lider, a, caio, ana, davi) == 409  # é de outro cargo
+    assert ordenar(lider, 999, ana) == 404
+    assert pessoas() == [caio, ana, bia, davi]
+
+    # Quem chega vai para o fim, mesmo com nome que viria antes; quem sai não faz falta.
+    abel = cadastrar(lider, "abel", a).json()["id"]
+    assert pessoas() == [caio, ana, bia, abel, davi]
+    lider.patch(f"/api/membros/{caio}", json={"cargo_id": b})
+    assert ordenar(lider, b, davi, caio) == 204
+    lider.patch(f"/api/membros/{caio}", json={"cargo_id": a})
+    assert pessoas() == [ana, bia, abel, caio, davi]  # não guarda o lugar antigo
+    lider.delete(f"/api/membros/{bia}")
+    assert ordenar(lider, a, caio, abel, ana) == 204
+    assert pessoas() == [caio, abel, ana, davi]
+
+
+def test_ordenar_pessoas_segue_a_hierarquia(lider, visitante):
+    a = novo_cargo(lider, "Aa")
+    ana = cadastrar(lider, "ana", a).json()["id"]
+    capitao = com_cargo(lider, "daemon", ["cargos:gerenciar"])
+    soldado = com_cargo(lider, "elaena", ["ponto:bater"])
+    meu = next(c["id"] for c in lider.get("/api/cargos").json()["itens"] if "daemon" in c["nome"])
+    eu = next(m["id"] for m in lider.get("/api/membros").json()["itens"] if m["nome"] == "Daemon")
+
+    def ordenar(navegador, cargo, *ids):
+        r = navegador.put(f"/api/cargos/{cargo}/membros/ordem", json={"ids": ids})
+        return r.status_code
+
+    assert ordenar(capitao, a, ana) == 403  # acima do cargo dele
+    assert ordenar(capitao, meu, eu) == 204  # o próprio cargo pode
+    assert ordenar(soldado, a, ana) == 403  # sem a permissão
+    visitante.cookies.clear()
+    assert ordenar(visitante, a, ana) == 401
+
+
 def test_apagar_cargo(lider):
     a, b, c = (novo_cargo(lider, n) for n in ("Aa", "Bb", "Cc"))
     topo = ordem(lider)[0]

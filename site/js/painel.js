@@ -2,6 +2,7 @@
 // O menu e os botões seguem as permissões (escopos) do cargo de quem entrou.
 // Esconder na tela é só conforto: quem decide de verdade é o servidor.
 import { api, ErroApi, mensagemDeErro } from './api.js';
+import { arrastavel, pegador } from './arrastar.js';
 import {
   h,
   icone,
@@ -84,6 +85,7 @@ function avisar(texto, tipo = 'ok') {
   const item = recado(texto, tipo);
   torradas.append(item);
   setTimeout(() => item.remove(), 6000);
+  return item;
 }
 
 function janela(titulo, montar) {
@@ -1144,12 +1146,11 @@ function vistaPedidos(alvo) {
 }
 
 // ---------- Cargos e permissões ----------
-let cargoAberto = null; // depois de mover, o cargo continua aberto na lista
 function vistaCargos(alvo) {
   carregar(
     alvo,
-    () => api('/api/cargos'),
-    ({ itens }) => {
+    () => Promise.all([api('/api/cargos'), api('/api/membros')]),
+    ([{ itens }, { itens: membros }]) => {
       const meu = estado.sessao.membro.cargo;
 
       function renomear(c) {
@@ -1188,18 +1189,22 @@ function vistaCargos(alvo) {
         );
       }
 
-      async function mover(c, passo) {
-        const ids = itens.map((x) => x.id);
-        const i = ids.indexOf(c.id);
-        ids.splice(i + passo, 0, ids.splice(i, 1)[0]);
-        try {
-          await api('/api/cargos/ordem', { metodo: 'PUT', corpo: { ids } });
-          avisar(`${c.nome} ${passo < 0 ? 'subiu' : 'desceu'} na hierarquia.`);
-        } catch (falha) {
-          avisar(mensagemDeErro(falha), 'erro');
-        }
-        cargoAberto = c.id;
-        ir();
+      // A lista já está na ordem nova quando grava. Só redesenha se o servidor recusar,
+      // para não perder permissões marcadas e ainda não salvas.
+      let ultimoAviso;
+      function gravarOrdem(lista, caminho, pronto) {
+        arrastavel(lista, async (ids) => {
+          try {
+            await api(caminho, { metodo: 'PUT', corpo: { ids } });
+            ultimoAviso?.remove();
+            ultimoAviso = avisar(pronto);
+            return true;
+          } catch (falha) {
+            avisar(mensagemDeErro(falha), 'erro');
+            if (lista.isConnected) ir();
+            return false;
+          }
+        });
       }
 
       async function apagar(c) {
@@ -1220,8 +1225,40 @@ function vistaCargos(alvo) {
         }
       }
 
-      // Seu cargo e os de cima não mudam de lugar, então o primeiro abaixo do seu não sobe.
-      function acoesDoCargo(c, i) {
+      function pessoasDoCargo(c) {
+        const pessoas = membros.filter((m) => m.cargo.id === c.id);
+        if (!pessoas.length) return null;
+        const varias = pessoas.length > 1;
+        const lista = h(
+          'ol',
+          { class: 'pessoas' },
+          pessoas.map((m) =>
+            h(
+              'li',
+              { class: 'pessoa', 'data-id': m.id },
+              varias ? pegador(m.nome) : null,
+              h('span', {}, m.nome, m.exercito ? h('small', {}, nomeDoExercito(m.exercito)) : null),
+            ),
+          ),
+        );
+        if (varias)
+          gravarOrdem(
+            lista,
+            `/api/cargos/${c.id}/membros/ordem`,
+            `Ordem das pessoas em ${c.nome} salva.`,
+          );
+        return h(
+          'section',
+          { class: 'cargo__parte' },
+          h('h3', {}, 'Pessoas neste cargo'),
+          varias
+            ? h('p', { class: 'secundario pequeno' }, 'Aparecem nesta ordem na página Membros.')
+            : null,
+          lista,
+        );
+      }
+
+      function acoesDoCargo(c) {
         const abaixo = c.ordem > meu.ordem;
         const acao = (rotulo, nomeDoIcone, onclick, disabled = false) =>
           h(
@@ -1234,13 +1271,7 @@ function vistaCargos(alvo) {
           'div',
           { class: 'cargo__acoes', role: 'group', 'aria-label': `Ações do cargo ${c.nome}` },
           acao('Renomear', 'lapis', () => renomear(c)),
-          abaixo
-            ? [
-                acao('Subir', 'subir', () => mover(c, -1), itens[i - 1].ordem <= meu.ordem),
-                acao('Descer', 'descer', () => mover(c, 1), i === itens.length - 1),
-                acao('Apagar', 'lixeira', () => apagar(c), c.membros > 0),
-              ]
-            : null,
+          abaixo ? acao('Apagar', 'lixeira', () => apagar(c), c.membros > 0) : null,
           abaixo && c.membros
             ? h(
                 'p',
@@ -1251,8 +1282,6 @@ function vistaCargos(alvo) {
         );
       }
 
-      const reabrir = cargoAberto;
-      cargoAberto = null;
       const novoCargo = h(
         'button',
         {
@@ -1292,6 +1321,78 @@ function vistaCargos(alvo) {
         'Novo cargo',
       );
 
+      // Seu cargo e os de cima não mudam de lugar, então não têm quadradinho.
+      const podemMudar = itens.filter((c) => c.ordem > meu.ordem).length > 1;
+      const lista = h(
+        'ol',
+        { class: podemMudar ? 'cargos cargos--moveis' : 'cargos' },
+        itens.map((c) => {
+          const botao = h(
+            'button',
+            { class: 'botao botao--fio botao--menor', type: 'submit' },
+            'Salvar permissões',
+          );
+          const form = h(
+            'form',
+            {},
+            h(
+              'fieldset',
+              { class: 'permissoes' },
+              h('legend', {}, 'O que este cargo pode fazer'),
+              catalogoDeEscopos.map((e) =>
+                h(
+                  'label',
+                  { class: 'permissao' },
+                  h('input', {
+                    type: 'checkbox',
+                    name: 'escopo',
+                    value: e.id,
+                    checked: c.escopos.includes(e.id),
+                  }),
+                  h('span', {}, e.nome, h('small', {}, e.descricao)),
+                ),
+              ),
+            ),
+            h('div', {}, botao),
+          );
+          form.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            botao.disabled = true;
+            botao.textContent = 'Salvando…';
+            try {
+              const marcados = [...form.querySelectorAll('input:checked')].map((i) => i.value);
+              await api(`/api/cargos/${c.id}`, { metodo: 'PATCH', corpo: { escopos: marcados } });
+              c.escopos = marcados;
+              resumo.textContent = textoResumo(c);
+              avisar(`Permissões de ${c.nome} salvas.`);
+            } catch (falha) {
+              avisar(mensagemDeErro(falha), 'erro');
+            }
+            botao.disabled = false;
+            botao.textContent = 'Salvar permissões';
+          });
+          const resumo = h('span', {}, textoResumo(c));
+          return h(
+            'li',
+            { class: 'cargo', 'data-id': c.id },
+            podemMudar && c.ordem > meu.ordem ? pegador(c.nome) : null,
+            h(
+              'details',
+              {},
+              h('summary', {}, h('strong', {}, c.nome), resumo),
+              alcanca(c)
+                ? [acoesDoCargo(c), pessoasDoCargo(c), form]
+                : h(
+                    'p',
+                    { class: 'estado' },
+                    'Este cargo está acima do seu. Só quem está nele muda.',
+                  ),
+            ),
+          );
+        }),
+      );
+      if (podemMudar) gravarOrdem(lista, '/api/cargos/ordem', 'Ordem dos cargos salva.');
+
       return [
         cabecalho(
           'Cargos e permissões',
@@ -1302,65 +1403,14 @@ function vistaCargos(alvo) {
           'section',
           { class: 'quadro' },
           h('h2', { class: 'so-leitor' }, 'Cargos'),
-          itens.map((c, i) => {
-            const botao = h(
-              'button',
-              { class: 'botao botao--fio botao--menor', type: 'submit' },
-              'Salvar permissões',
-            );
-            const form = h(
-              'form',
-              {},
-              h(
-                'fieldset',
-                { class: 'permissoes' },
-                h('legend', { class: 'so-leitor' }, `Permissões de ${c.nome}`),
-                catalogoDeEscopos.map((e) =>
-                  h(
-                    'label',
-                    { class: 'permissao' },
-                    h('input', {
-                      type: 'checkbox',
-                      name: 'escopo',
-                      value: e.id,
-                      checked: c.escopos.includes(e.id),
-                    }),
-                    h('span', {}, e.nome, h('small', {}, e.descricao)),
-                  ),
-                ),
-              ),
-              h('div', {}, botao),
-            );
-            form.addEventListener('submit', async (evento) => {
-              evento.preventDefault();
-              botao.disabled = true;
-              botao.textContent = 'Salvando…';
-              try {
-                const marcados = [...form.querySelectorAll('input:checked')].map((i) => i.value);
-                await api(`/api/cargos/${c.id}`, { metodo: 'PATCH', corpo: { escopos: marcados } });
-                c.escopos = marcados;
-                resumo.textContent = textoResumo(c);
-                avisar(`Permissões de ${c.nome} salvas.`);
-              } catch (falha) {
-                avisar(mensagemDeErro(falha), 'erro');
-              }
-              botao.disabled = false;
-              botao.textContent = 'Salvar permissões';
-            });
-            const resumo = h('span', {}, textoResumo(c));
-            return h(
-              'details',
-              { class: 'cargo', open: c.id === reabrir },
-              h('summary', {}, h('strong', {}, c.nome), resumo),
-              alcanca(c)
-                ? [acoesDoCargo(c, i), form]
-                : h(
-                    'p',
-                    { class: 'estado' },
-                    'Este cargo está acima do seu. Só quem está nele muda.',
-                  ),
-            );
-          }),
+          podemMudar
+            ? h(
+                'p',
+                { class: 'secundario' },
+                'Arraste pelo quadradinho para mudar a ordem. Quem está em cima manda em quem está embaixo.',
+              )
+            : null,
+          lista,
         ),
       ];
     },

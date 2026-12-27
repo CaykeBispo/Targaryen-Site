@@ -15,7 +15,7 @@ from app.membros.esquemas import (
     MudancaNoCargo,
     NovoCargo,
     NovoMembro,
-    OrdemDosCargos,
+    OrdemNova,
     SenhaGerada,
 )
 
@@ -96,8 +96,15 @@ def criar_cargo(dados: NovoCargo, eu: QuemGerencia, banco: BancoDep) -> CargoCom
 
 
 @rotas.put("/cargos/ordem", status_code=204)
-def ordenar_cargos(dados: OrdemDosCargos, eu: QuemGerencia, banco: BancoDep) -> None:
+def ordenar_cargos(dados: OrdemNova, eu: QuemGerencia, banco: BancoDep) -> None:
     servico.ordenar_cargos(banco, eu, dados.ids)
+
+
+@rotas.put("/cargos/{cargo_id}/membros/ordem", status_code=204)
+def ordenar_membros(
+    cargo_id: IdRecebido, dados: OrdemNova, eu: QuemGerencia, banco: BancoDep
+) -> None:
+    servico.ordenar_membros(banco, eu, cargo_id, dados.ids)
 
 
 @rotas.patch("/cargos/{cargo_id}")

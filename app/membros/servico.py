@@ -67,7 +67,12 @@ def listar_membros(banco: Session) -> list[Membro]:
         select(Membro)
         .join(Cargo, Membro.cargo_id == Cargo.id)
         .where(Membro.desligado_em.is_(None))
-        .order_by(Cargo.ordem, Membro.nome.collate("pt-BR-x-icu"), Membro.id)
+        .order_by(
+            Cargo.ordem,
+            Membro.posicao.asc().nulls_last(),
+            Membro.nome.collate("pt-BR-x-icu"),
+            Membro.id,
+        )
     ).all()
 
 
@@ -134,6 +139,7 @@ def mudar_cargo(banco: Session, eu: Membro, membro_id: int, cargo_id: int) -> Me
     if cargo.id != membro.cargo_id:
         _manter_um_lider(banco, membro)
         membro.cargo = cargo
+        membro.posicao = None  # a posição valia entre os colegas do cargo antigo
     banco.commit()
     return membro
 
@@ -247,6 +253,28 @@ def ordenar_cargos(banco: Session, eu: Membro, ids: list[int]) -> None:
     if ids[: len(fixos)] != fixos:
         raise ErroApp(403, "SEM_PERMISSAO", "Você só pode mover cargos abaixo do seu.")
     _renumerar(banco, ids)
+    banco.commit()
+
+
+def ordenar_membros(banco: Session, eu: Membro, cargo_id: int, ids: list[int]) -> None:
+    """Recebe todos os membros do cargo na ordem em que devem aparecer."""
+    _travar_hierarquia(banco)
+    cargo, _ = _buscar_para_gerenciar(banco, cargo_id)
+    _exigir_alcance(eu, cargo)
+    membros = {
+        m.id: m
+        for m in banco.scalars(
+            select(Membro)
+            .where(Membro.cargo_id == cargo_id, Membro.desligado_em.is_(None))
+            .execution_options(populate_existing=True)
+        )
+    }
+    if sorted(ids) != sorted(membros):
+        raise ErroApp(
+            409, "CONFLITO", "As pessoas deste cargo mudaram enquanto a página estava aberta."
+        )
+    for posicao, membro_id in enumerate(ids, start=1):
+        membros[membro_id].posicao = posicao
     banco.commit()
 
 

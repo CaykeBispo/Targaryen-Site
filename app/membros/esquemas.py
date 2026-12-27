@@ -50,7 +50,7 @@ class MudancaNoCargo(Entrada):
         return self
 
 
-class OrdemDosCargos(Entrada):
+class OrdemNova(Entrada):
     ids: Annotated[list[IdRecebido], Field(min_length=1, max_length=500)]
 
 

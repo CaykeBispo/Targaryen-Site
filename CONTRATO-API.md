@@ -137,7 +137,7 @@ Erro 404
 
 GET /api/membros (público)
 Usado em: `membros.html` e painel
-Sucesso 200: `{ "itens": [Membro] }`, ordenado por `cargo.ordem` e depois por nome
+Sucesso 200: `{ "itens": [Membro] }`, ordenado por `cargo.ordem`, depois pela ordem escolhida dentro do cargo. Quem ainda não tem lugar escolhido vem no fim, por nome
 
 A resposta pública traz só o que aparece no site. O usuário de login nunca sai aqui. O exército aparece quando já foi definido.
 
@@ -289,6 +289,13 @@ Envia: `{ "ids": [1, 5, 3] }`, com todos os cargos na ordem nova
 Sucesso 204
 Erro 403: mover o próprio cargo ou um acima dele. O primeiro nunca sai do lugar
 Erro 409: a lista não bate com os cargos que existem
+
+PUT /api/cargos/{id}/membros/ordem (`cargos:gerenciar`)
+Envia: `{ "ids": [7, 3] }`, com todos os membros do cargo na ordem nova
+Sucesso 204. Quem entra no cargo depois vai para o fim; quem muda de cargo perde o lugar que tinha
+Erro 403: um cargo acima do seu
+Erro 404: o cargo não existe
+Erro 409: a lista não bate com os membros do cargo
 
 DELETE /api/cargos/{id} (`cargos:gerenciar`)
 Sucesso 204. As posições dos outros são refeitas

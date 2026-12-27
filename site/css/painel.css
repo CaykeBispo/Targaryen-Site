@@ -477,11 +477,113 @@ body.painel {
 }
 
 /* ---------- Cargos ---------- */
-.cargo {
+.cargos,
+.pessoas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cargo,
+.pessoa {
+  position: relative;
   border-top: 1px solid var(--grade);
 }
-.cargo:first-of-type {
-  border-top: 0;
+.cargo:first-child,
+.pessoa:first-child {
+  border-top-color: transparent;
+}
+/* O nome fica alinhado também em quem não tem quadradinho. */
+.cargos--moveis .cargo summary {
+  padding-left: 56px;
+}
+.pegador {
+  position: absolute;
+  z-index: 1;
+  top: 15px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--prata-baixa);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.pegador::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--fio-forte);
+  border-radius: var(--raio);
+}
+.pegador:hover {
+  color: var(--prata);
+}
+.pegador:hover::before {
+  background: var(--veu);
+}
+/* Arrastando com o mouse ou o dedo, a moldura de foco do teclado só atrapalha. */
+.pegador--na-mao {
+  outline: none;
+}
+.pegador:active {
+  cursor: grabbing;
+}
+.arrastando > li,
+.pousando {
+  transition: transform 160ms ease-out;
+}
+.arrastando > .pego {
+  transition: none;
+}
+.pego,
+.pousando {
+  z-index: 2;
+  background: var(--carvao);
+}
+.pego {
+  border-top-color: transparent;
+  outline: 1px solid var(--sangue-vivo);
+  box-shadow: 0 10px 28px var(--preto);
+}
+.cargo__parte {
+  display: grid;
+  gap: var(--e1);
+  padding-bottom: var(--e3);
+}
+.cargo__parte h3,
+.permissoes legend {
+  padding: 0;
+  font-family: var(--titulo);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.pessoa {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  padding-block: 6px;
+}
+.pessoa > .pegador {
+  position: relative;
+  top: 0;
+  flex: none;
+  margin-right: 12px;
+}
+.pessoa span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pessoa small {
+  color: var(--prata-baixa);
+  font-size: 0.9375rem;
 }
 .cargo summary {
   display: grid;
@@ -508,7 +610,7 @@ body.painel {
   flex: none;
   margin-right: 6px;
 }
-.cargo[open] summary::after {
+.cargo [open] > summary::after {
   rotate: -135deg;
 }
 .cargo summary strong {

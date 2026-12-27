@@ -63,6 +63,7 @@ class Membro(Base):
             "origem IN ('cadastro_admin', 'pedido_acesso')",
             name="origem_conhecida",
         ),
+        CheckConstraint("posicao >= 1", name="posicao_positiva"),
     )
 
     id: Mapped[Id]
@@ -72,6 +73,8 @@ class Membro(Base):
     # Verdadeiro enquanto a senha for a que o servidor gerou no cadastro.
     senha_provisoria: Mapped[bool] = mapped_column(server_default=text("false"))
     cargo_id: Mapped[int] = mapped_column(ForeignKey("cargo.id"), index=True)
+    # Lugar entre os colegas do mesmo cargo. Quem não tem fica no fim, por nome.
+    posicao: Mapped[int | None]
     desde: Mapped[CriadoEm]
     # Desligar só marca a data: ponto e notícias da pessoa continuam no histórico.
     desligado_em: Mapped[datetime | None]

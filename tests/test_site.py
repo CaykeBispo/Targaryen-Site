@@ -48,6 +48,7 @@ def test_paginas_do_site_abrem(cliente, caminho):
         ("/img/ovo-rachadura.webp", "image/webp"),
         ("/js/dragao-player.js", "text/javascript"),
         ("/js/estrategia-editor.js", "text/javascript"),
+        ("/js/arrastar.js", "text/javascript"),
         ("/css/estrategias.css", "text/css"),
         ("/img/campo-batalha.jpg", "image/jpeg"),
         ("/img/dragao/manifesto.json", "application/json"),
