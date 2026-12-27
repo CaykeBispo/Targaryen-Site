@@ -10,6 +10,7 @@ from app.acesso.rotas import rotas as rotas_acesso
 from app.config import PASTA_SITE, config
 from app.contas.rotas import rotas as rotas_contas
 from app.erros import ErroApp, registrar_erros
+from app.estrategias.rotas import rotas as rotas_estrategias
 from app.formularios.rotas import rotas as rotas_formularios
 from app.membros.rotas import rotas as rotas_membros
 from app.noticias.rotas import rotas as rotas_noticias
@@ -75,6 +76,7 @@ for rotas in (
     rotas_ponto,
     rotas_formularios,
     rotas_noticias,
+    rotas_estrategias,
     rotas_painel,
 ):
     app.include_router(rotas)

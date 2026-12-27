@@ -1,0 +1,1039 @@
+/* Estratégias: o campo de batalha, a tela de assistir e a oficina onde se monta o plano. */
+
+/* ---------- Cor escolhida para uma peça ou desenho ---------- */
+.peca--exercito,
+.cor--vermelho {
+  --cor: var(--sangue-vivo);
+}
+.cor--laranja {
+  --cor: var(--brasa);
+}
+.peca--mantos_dourados,
+.cor--dourado {
+  --cor: var(--filete);
+}
+.peca--mantos_brancos,
+.cor--prata {
+  --cor: var(--prata);
+}
+.peca--nobres {
+  --cor: var(--pergaminho-sombra);
+}
+.peca--inimigos,
+.cor--preto {
+  --cor: var(--preto);
+}
+
+/* ---------- Campo ---------- */
+.moldura {
+  border: 1px solid var(--fio-forte);
+  border-radius: var(--raio);
+  background: var(--preto);
+  line-height: 0;
+}
+.campo-de-batalha {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  user-select: none;
+}
+.campo-de-batalha text {
+  font-family: var(--texto);
+  font-weight: 500;
+  fill: var(--luz);
+  stroke: var(--preto);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.campo__luz {
+  fill: transparent;
+  pointer-events: none;
+}
+[data-luz='entardecer'] .campo__luz {
+  fill: color-mix(in srgb, var(--brasa) 26%, transparent);
+}
+[data-luz='noite'] .campo__luz {
+  fill: color-mix(in srgb, var(--preto) 58%, transparent);
+}
+[data-luz='nevoa'] .campo__luz {
+  fill: color-mix(in srgb, var(--prata) 42%, transparent);
+}
+.campo__grade {
+  display: none;
+  pointer-events: none;
+}
+[data-grade] > .campo__grade {
+  display: inline;
+}
+.campo__grade path {
+  stroke: color-mix(in srgb, var(--luz) 34%, transparent);
+  stroke-width: 1.5;
+}
+.campo__grade text {
+  font-size: 22px;
+  stroke-width: 4px;
+}
+
+/* Rastro de quem está andando */
+.rastro {
+  pointer-events: none;
+}
+.rastro path {
+  fill: none;
+  stroke: var(--cor);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 2 14;
+  filter: drop-shadow(0 0 1px var(--preto)) drop-shadow(0 0 1px var(--luz));
+}
+.rastro circle {
+  fill: var(--cor);
+  stroke: var(--luz);
+  stroke-width: 2;
+}
+
+/* ---------- Peças ---------- */
+.peca__corpo {
+  fill: var(--carvao);
+  stroke: var(--cor);
+  stroke-width: 5;
+}
+.peca--mantos_dourados .peca__corpo {
+  fill: var(--filete);
+  stroke: var(--tinta);
+}
+.peca--mantos_brancos .peca__corpo {
+  fill: var(--prata);
+  stroke: var(--tinta);
+}
+.peca--nobres .peca__corpo {
+  fill: var(--sangue);
+  stroke: var(--pergaminho);
+}
+.peca--inimigos .peca__corpo {
+  fill: var(--pergaminho);
+  stroke: var(--preto);
+}
+.peca--pintada .peca__corpo {
+  stroke: var(--cor);
+}
+.peca__rosto {
+  color: var(--tinta);
+}
+.peca--nobres .peca__rosto {
+  color: var(--luz);
+}
+.simbolo {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-peca] > .peca__rosto {
+  filter: drop-shadow(0 3px 3px var(--sombra));
+}
+.peca__formacao :is(circle, rect) {
+  fill: var(--cor);
+  stroke: var(--luz);
+  stroke-width: 1.5;
+}
+.cor--prata .peca__formacao :is(circle, rect),
+.peca--mantos_brancos .peca__formacao :is(circle, rect),
+.peca--mantos_dourados .peca__formacao :is(circle, rect) {
+  stroke: var(--preto);
+}
+.peca__tropa,
+.peca__aviso {
+  color: var(--luz);
+}
+.peca__tropa circle {
+  fill: var(--carvao);
+  stroke: var(--prata);
+  stroke-width: 1.5;
+}
+.peca__aviso circle {
+  fill: var(--sangue);
+  stroke: var(--luz);
+  stroke-width: 1.5;
+}
+.peca__homens rect {
+  fill: var(--carvao);
+  stroke: var(--prata);
+  stroke-width: 1.5;
+}
+.campo-de-batalha .peca__homens text {
+  font-size: 18px;
+  stroke: none;
+}
+.peca__nome {
+  font-size: var(--letra);
+}
+[data-sem-nomes] .peca__nome,
+[data-sem-homens] .peca__homens {
+  display: none;
+}
+.peca__alvo,
+.peca__pulso {
+  fill: transparent;
+  stroke: none;
+}
+[data-situacao='combate'] > .peca__pulso {
+  stroke: var(--brasa);
+  stroke-width: 4;
+  animation: peca-em-combate 1.1s ease-out infinite;
+}
+@keyframes peca-em-combate {
+  from {
+    r: 32px;
+    opacity: 1;
+  }
+  to {
+    r: 58px;
+    opacity: 0;
+  }
+}
+[data-situacao='escondido'] > :is(.peca__rosto, .peca__formacao) {
+  opacity: 0.55;
+}
+[data-situacao='caido'] > :is(.peca__rosto, .peca__formacao, .peca__nome) {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+[data-peca][data-escolhida] > .peca__alvo {
+  fill: color-mix(in srgb, var(--luz) 24%, transparent);
+  stroke: var(--luz);
+  stroke-width: 3;
+  stroke-dasharray: 10 6;
+}
+
+.figura {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+/* ---------- Desenhos ---------- */
+.desenho__pega {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 44;
+}
+.desenho__sombra,
+.desenho__traco {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.desenho__sombra {
+  stroke: var(--sombra);
+}
+.cor--preto > .desenho__sombra {
+  stroke: color-mix(in srgb, var(--luz) 60%, transparent);
+}
+.desenho__traco {
+  stroke: var(--cor);
+}
+.desenho__ponta {
+  fill: var(--cor);
+  stroke: color-mix(in srgb, var(--luz) 75%, transparent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.desenho__area {
+  fill: color-mix(in srgb, var(--cor) 28%, transparent);
+  stroke: var(--cor);
+}
+.desenho__marca {
+  color: var(--luz);
+}
+.desenho__marca circle {
+  fill: var(--cor);
+  stroke: var(--luz);
+  stroke-width: 2.5;
+}
+.cor--prata > .desenho__marca,
+.cor--dourado > .desenho__marca {
+  color: var(--preto);
+}
+.campo-de-batalha .desenho--texto .desenho__texto {
+  fill: var(--cor);
+  stroke: var(--preto);
+}
+.campo-de-batalha .desenho--texto:is(.cor--preto, .cor--vermelho) .desenho__texto {
+  stroke: var(--luz);
+}
+.desenho[data-escolhida] {
+  filter: drop-shadow(0 0 5px var(--luz)) drop-shadow(0 0 5px var(--luz));
+}
+
+/* ---------- Tocar e pausar ---------- */
+.tocador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e1);
+}
+.tocador__tocar {
+  min-width: 128px;
+  min-height: 44px;
+  padding-inline: var(--e2);
+}
+.tocador__trilho {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.tocador__tempo {
+  color: var(--prata-baixa);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+@media (max-width: 599px) {
+  /* Tempo em cima, botões embaixo. */
+  .tocador {
+    gap: 4px;
+  }
+  .tocador__trilho {
+    flex-basis: calc(100% - 184px); /* a linha de cima fecha com o tempo e a velocidade */
+  }
+  .tocador :is(.tocador__trilho, .tocador__tempo, .tocador__velocidade) {
+    order: -1;
+  }
+  .tocador__tocar {
+    flex: 1;
+  }
+  /* O mapa usa a largura inteira do celular. */
+  .moldura {
+    margin-inline: calc(-1 * var(--e2));
+    border-inline: 0;
+  }
+}
+select.tocador__velocidade {
+  width: auto;
+  min-height: 44px;
+  padding-block: 6px;
+  font-size: 1rem;
+}
+.tocador .botao-icone[aria-pressed='true'] {
+  border-color: var(--sangue-vivo);
+  background: var(--veu);
+  color: var(--prata);
+}
+.botao-icone[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.botao-icone--virado .icone {
+  rotate: 180deg;
+}
+input[type='range'] {
+  height: 44px;
+  margin: 0;
+  accent-color: var(--sangue-vivo);
+  cursor: pointer;
+}
+
+/* ---------- Momentos ---------- */
+.momentos__lista {
+  display: flex;
+  gap: var(--e1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.momento {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  width: 100%;
+  min-height: 52px;
+  padding: var(--e1) 12px;
+  border: 1px solid var(--grade);
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--prata);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.momento strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.momento small {
+  color: var(--prata-baixa);
+  font-size: 0.9375rem;
+}
+.momento:hover {
+  background: var(--veu);
+}
+.momento[aria-current] {
+  border-color: var(--sangue-vivo);
+  background: var(--veu);
+}
+.momentos__lista--em-pe {
+  display: grid;
+}
+
+/* ---------- Lista de peças ---------- */
+.forcas {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.forcas li,
+.forcas button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+.forcas button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--prata);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.forcas button:hover {
+  background: var(--veu);
+}
+
+@media (min-width: 700px) {
+  .forcas--colunas {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    column-gap: var(--e3);
+  }
+}
+
+/* ---------- Assistir ---------- */
+a.botao-icone {
+  font-size: 0.8333rem; /* o mesmo tamanho de ícone dos botões */
+}
+:is(.tocador, .oficina) .botao-icone {
+  font-size: 1rem;
+}
+.elo-da-lista {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
+}
+.estrategia {
+  display: grid;
+  gap: var(--e3);
+  min-width: 0;
+}
+@media (min-width: 700px) {
+  .estrategia .vista__topo p {
+    max-width: none;
+  }
+}
+.estrategia__voltar {
+  justify-self: start;
+  margin-left: calc(-1 * var(--e2));
+  margin-bottom: calc(-1 * var(--e2));
+}
+.vista__topo > .estrategia__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1);
+}
+.estrategia__descricao {
+  max-width: 70ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.palco {
+  display: grid;
+  gap: var(--e2);
+  align-content: start;
+  min-width: 0;
+}
+.palco,
+.oficina {
+  color-scheme: dark; /* trilhos e barras de rolagem escuros */
+}
+.legenda {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-height: 5.25em; /* não empurra os botões quando o texto muda */
+  overflow-wrap: anywhere;
+}
+.legenda strong {
+  font-family: var(--titulo);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.legenda p {
+  max-width: 80ch;
+}
+/* Na tela larga os momentos ficam ao lado e já contam o que acontece: tudo cabe sem rolar. */
+@media (min-width: 1200px) {
+  .cena {
+    display: grid;
+    grid-template-columns: minmax(0, max(480px, calc((100dvh - 290px) * 16 / 9))) minmax(240px, 1fr);
+    gap: var(--e3);
+  }
+  .cena__momentos {
+    position: relative;
+  }
+  .cena__momentos ol {
+    position: absolute;
+    inset: 0;
+    align-content: start;
+    overflow-y: auto;
+  }
+  .palco:not(:fullscreen) .legenda {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+@media (max-width: 1199px) {
+  .cena {
+    display: grid;
+    gap: var(--e3);
+  }
+  .palco {
+    max-width: max(320px, calc((100dvh - 260px) * 16 / 9));
+  }
+}
+.palco:fullscreen {
+  max-width: none;
+  padding: var(--e2);
+  align-content: center;
+  justify-items: center;
+  background: var(--preto);
+}
+.palco:fullscreen .moldura,
+.palco:fullscreen .legenda,
+.palco:fullscreen .tocador {
+  width: min(100%, calc((100dvh - 210px) * 16 / 9));
+}
+
+/* Celular deitado: quase tudo para o mapa. */
+@media (max-height: 500px) {
+  .palco:fullscreen {
+    gap: 4px;
+    padding: 4px var(--e1);
+  }
+  .palco:fullscreen .moldura {
+    width: calc((100dvh - 124px) * 16 / 9);
+  }
+  .palco:fullscreen :is(.legenda, .tocador) {
+    width: 100%;
+  }
+  .palco:fullscreen .legenda {
+    gap: 0;
+    min-height: 0;
+    max-height: 60px;
+    overflow-y: auto;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+}
+
+/* ---------- Oficina: montar a estratégia ---------- */
+.oficina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  min-width: 0;
+  /* a tela de carregar já põe o respiro de cima */
+}
+.oficina__topo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--e1);
+}
+.oficina__topo > a {
+  justify-self: start;
+  margin-left: calc(-1 * var(--e2));
+}
+.oficina__topo > input {
+  grid-column: 1 / -1;
+}
+.oficina__topo > .botao:last-child {
+  min-width: 132px;
+}
+.oficina__campo {
+  display: contents;
+}
+.oficina .campo-de-batalha {
+  cursor: default;
+}
+.oficina [data-peca],
+.oficina [data-desenho] {
+  cursor: grab;
+}
+.oficina [data-peca]:active {
+  cursor: grabbing;
+}
+.oficina
+  .campo-de-batalha:is(
+    [data-ferramenta='seta'],
+    [data-ferramenta='linha'],
+    [data-ferramenta='area'],
+    [data-ferramenta='texto'],
+    [data-ferramenta='marca']
+  ),
+.oficina
+  .campo-de-batalha:is(
+    [data-ferramenta='seta'],
+    [data-ferramenta='linha'],
+    [data-ferramenta='area'],
+    [data-ferramenta='texto'],
+    [data-ferramenta='marca']
+  )
+  * {
+  cursor: crosshair;
+}
+.oficina .campo-de-batalha[data-ferramenta='mao'],
+.oficina .campo-de-batalha[data-ferramenta='mao'] * {
+  cursor: move;
+}
+.alca circle {
+  fill: var(--luz);
+  stroke: var(--sangue);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  cursor: grab;
+}
+.alca .alca__pega {
+  fill: transparent;
+  stroke: none;
+}
+.laco {
+  fill: color-mix(in srgb, var(--luz) 16%, transparent);
+  stroke: var(--luz);
+  stroke-width: 2;
+  stroke-dasharray: 8 6;
+}
+
+/* No celular o mapa fica preso no alto enquanto se mexe nas opções embaixo. */
+@media (max-width: 1099px) and (min-height: 600px) {
+  .oficina .moldura {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+}
+@media (max-width: 1099px) {
+  .oficina__topo {
+    order: 1;
+  }
+  .oficina .moldura {
+    order: 2;
+  }
+  .ferramentas-do-campo {
+    order: 3;
+  }
+  .paleta {
+    order: 4;
+  }
+  .oficina__tempo {
+    order: 5;
+  }
+  .inspetor {
+    order: 6;
+  }
+}
+
+.ferramentas-do-campo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e1) var(--e2);
+}
+.ferramentas-do-campo__grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.ferramentas-do-campo__grupo:first-child {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  flex: 1 1 280px;
+  max-width: 640px;
+}
+@media (min-width: 700px) {
+  .ferramentas-do-campo__grupo:first-child {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+.ferramenta {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--prata-baixa);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.ferramenta:hover {
+  background: var(--veu);
+  color: var(--prata);
+}
+.ferramenta[aria-pressed='true'] {
+  border-color: var(--sangue-vivo);
+  background: var(--veu);
+  color: var(--prata);
+}
+
+.paleta {
+  display: grid;
+  gap: var(--e1);
+  align-content: start;
+}
+.paleta h2 {
+  color: var(--prata-baixa);
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+}
+.paleta__grupo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.paleta__peca {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-height: 72px;
+  padding: 6px 2px;
+  border: 1px solid var(--grade);
+  border-radius: var(--raio);
+  background: var(--carvao);
+  color: var(--prata);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.paleta__peca span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.paleta__peca:hover {
+  border-color: var(--sangue-vivo);
+  background: var(--veu);
+}
+.peca-no-ar {
+  position: fixed;
+  left: -28px;
+  top: -28px;
+  z-index: 40;
+  pointer-events: none;
+}
+.peca-no-ar .figura {
+  width: 56px;
+  height: 56px;
+}
+
+.oficina__tempo {
+  display: grid;
+  gap: var(--e1);
+  min-width: 0;
+}
+.momentos {
+  display: grid;
+  gap: var(--e1);
+}
+.momentos .momentos__lista {
+  flex-wrap: wrap;
+}
+.momentos .momentos__lista li {
+  flex: 1 1 150px;
+  max-width: 260px;
+}
+.momentos__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.inspetor {
+  display: grid;
+  gap: var(--e2);
+  align-content: start;
+  padding: var(--e2);
+  border: var(--borda);
+  border-radius: var(--raio);
+  background: var(--carvao);
+  font-size: 1.0625rem;
+  min-width: 0;
+}
+.dica {
+  padding-left: var(--e2);
+  border-left: 3px solid var(--sangue-vivo);
+  line-height: 1.45;
+}
+.inspetor__topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.inspetor__topo h2 {
+  flex: 1;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.inspetor__bloco {
+  display: grid;
+  gap: var(--e2);
+}
+.inspetor__bloco + .inspetor__bloco {
+  padding-top: var(--e2);
+  border-top: 1px solid var(--grade);
+}
+.inspetor__bloco h3 {
+  font-size: 1rem;
+  color: var(--prata-baixa);
+}
+.inspetor__bloco > .permissao {
+  padding-block: 2px;
+  align-items: center;
+}
+.inspetor__bloco > .permissao + .permissao {
+  margin-top: calc(-1 * var(--e2));
+}
+.inspetor__bloco > .permissao input {
+  margin-top: 0;
+}
+.inspetor :is(input[type='text'], input[type='number'], select, textarea) {
+  background-color: var(--preto);
+  min-height: 44px;
+  padding-block: 6px;
+}
+.inspetor textarea {
+  min-height: 92px;
+}
+.inspetor__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-inline: calc(-1 * var(--e1));
+}
+.inspetor .botao {
+  text-align: left;
+}
+.inspetor__bloco > .botao {
+  justify-self: start;
+  margin-left: calc(-1 * var(--e2));
+}
+.campo.faixa {
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--e1);
+}
+.faixa output {
+  color: var(--prata-baixa);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.faixa input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+}
+
+.opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.opcoes legend {
+  padding: 0 0 6px;
+  font-weight: 500;
+}
+.opcoes label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid var(--grade);
+  border-radius: var(--raio);
+  color: var(--prata-baixa);
+  font-size: 1rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.opcoes label:hover {
+  background: var(--veu);
+  color: var(--prata);
+}
+.opcoes label:has(:checked) {
+  border-color: var(--sangue-vivo);
+  background: var(--veu);
+  color: var(--prata);
+}
+.opcoes label:has(:focus-visible) {
+  outline: 2px solid var(--prata);
+  outline-offset: 2px;
+}
+.opcoes input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.opcoes .figura--formacao {
+  width: 34px;
+  height: 30px;
+}
+.figura--formacao {
+  --cor: var(--prata-baixa);
+}
+.figura--formacao .peca__formacao :is(circle, rect) {
+  stroke: none;
+}
+.figura__centro {
+  fill: var(--sangue-vivo);
+}
+.amostra {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1px solid var(--prata-baixa);
+  border-radius: 50%;
+  background: var(--cor, transparent);
+}
+
+#g-descricao {
+  min-height: 84px;
+}
+.quem-ve {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.quem-ve legend {
+  padding: 0;
+  font-weight: 500;
+}
+.quem-ve__grupos {
+  padding-left: 32px;
+}
+input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--sangue-vivo);
+}
+[data-tocando] :is(.paleta, .inspetor) {
+  opacity: 0.5;
+}
+
+@media (min-width: 700px) and (max-width: 1099px) {
+  .oficina__topo {
+    grid-template-columns: 1fr auto auto;
+  }
+  .oficina__topo > input {
+    grid-row: 2;
+  }
+}
+@media (min-width: 700px) {
+  .paleta__grupo {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+/* Na tela larga o menu do painel sai para o mapa crescer; o botão "Estratégias" volta. */
+@media (min-width: 960px) {
+  .casca--oficina {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .casca--oficina .lateral {
+    display: none;
+  }
+}
+@media (min-width: 1100px) {
+  .casca--oficina .vista {
+    max-width: none;
+    padding: var(--e2) var(--e3) var(--e3);
+  }
+  .oficina {
+    display: grid;
+    grid-template-columns: 164px minmax(0, 1fr) 336px;
+    grid-template-areas:
+      'topo topo topo'
+      'paleta campo inspetor'
+      'paleta tempo inspetor';
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    gap: var(--e2) var(--e3);
+  }
+  .oficina__topo {
+    grid-area: topo;
+    display: flex;
+  }
+  .oficina__topo > input {
+    flex: 1;
+    min-width: 0;
+  }
+  .paleta {
+    grid-area: paleta;
+  }
+  .paleta__grupo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .oficina__campo {
+    grid-area: campo;
+    display: grid;
+    gap: var(--e1);
+    min-width: 0;
+  }
+  .oficina__tempo {
+    grid-area: tempo;
+  }
+  .oficina__campo .moldura {
+    width: 100%;
+    max-width: max(480px, calc((100dvh - 330px) * 16 / 9));
+    margin-inline: auto;
+  }
+  .inspetor {
+    grid-area: inspetor;
+    max-height: calc(100dvh - 112px);
+    overflow-y: auto;
+  }
+}

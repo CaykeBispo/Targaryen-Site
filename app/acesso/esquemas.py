@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 from app.acesso.modelos import EXERCITOS
 from app.contas.esquemas import CargoResumido, Entrada, IdRecebido, Nome, SenhaNova
 
-Exercito = Literal["targaryen", "mantos_dourados"]
+Exercito = Literal[EXERCITOS]
 StatusPedido = Literal["pendente", "aprovado", "recusado"]
 SituacaoNome = Literal["membro", "desconhecido", "pendente", "recusado"]
 
@@ -60,7 +60,7 @@ class NovoPedido(Entrada):
     @classmethod
     def exercito_conhecido(cls, valor: str) -> str:
         if valor not in EXERCITOS:
-            raise ValueError("Escolha o seu exército.")
+            raise ValueError("Escolha o seu lugar na casa.")
         return valor
 
 

@@ -3,6 +3,7 @@ import { api, mensagemDeErro } from './api.js';
 import { h, recado, sessaoAtual, montarLayout } from './comum.js';
 import { acenderFagulhas } from './fagulhas.js';
 import { config } from './config.js';
+import { nomeDoExercito } from './conteudo.js';
 
 montarLayout();
 sessaoAtual().then((s) => {
@@ -37,8 +38,6 @@ const rascunho = {
   senha: '',
   exercito: '',
 };
-
-const NOMES = { targaryen: 'Targaryen', mantos_dourados: 'Mantos Dourados' };
 
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) form.usuario.focus();
 
@@ -143,6 +142,26 @@ function textoDoJuramento(nome, exercito) {
       'Assino este juramento por vontade própria.',
     ];
   }
+  if (exercito === 'mantos_brancos') {
+    return [
+      `Eu, ${nome}, apresento-me diante da Casa Targaryen.`,
+      'Juro lealdade à casa e à irmandade dos Mantos Brancos.',
+      'Meu lugar é entre o perigo e quem carrega o sangue do dragão.',
+      'Guardarei os segredos que ouvir e não abandonarei o posto que me for dado.',
+      'Enquanto o manto branco estiver sobre mim, minha espada vem antes da minha vida.',
+      'Assino este juramento por vontade própria.',
+    ];
+  }
+  if (exercito === 'nobres') {
+    return [
+      `Eu, ${nome}, apresento-me diante da Casa Targaryen.`,
+      'Juro lealdade à casa, ao seu sangue e a quem a governa.',
+      'Darei bom conselho quando me pedirem e guardarei silêncio quando for preciso.',
+      'Não usarei meu título contra os meus, nem farei acordo pelas costas da casa.',
+      'Enquanto eu me sentar a esta mesa, a honra dela será a minha.',
+      'Assino este juramento por vontade própria.',
+    ];
+  }
   return [
     `Eu, ${nome}, apresento-me diante da Casa Targaryen.`,
     'Juro, por Fogo e Sangue, lealdade à casa, ao seu sangue e ao seu comando.',
@@ -157,7 +176,7 @@ function preencherJuramento() {
   const pergaminho = document.getElementById('pergaminho-voto');
   pergaminho.dataset.exercito = rascunho.exercito;
   document.getElementById('voto-casa').textContent =
-    rascunho.exercito === 'mantos_dourados' ? 'Mantos Dourados' : 'Casa Targaryen';
+    rascunho.exercito === 'targaryen' ? 'Casa Targaryen' : nomeDoExercito(rascunho.exercito);
   document
     .getElementById('voto-texto')
     .replaceChildren(
@@ -172,7 +191,7 @@ function abrirResumo() {
     .replaceChildren(
       h('div', {}, h('dt', {}, 'Nome no RP'), h('dd', {}, rascunho.nome_rp)),
       h('div', {}, h('dt', {}, 'Nome do Discord'), h('dd', {}, rascunho.discord)),
-      h('div', {}, h('dt', {}, 'Exército'), h('dd', {}, NOMES[rascunho.exercito])),
+      h('div', {}, h('dt', {}, 'Grupo'), h('dd', {}, nomeDoExercito(rascunho.exercito))),
     );
   resumo.hidden = false;
 }
@@ -194,7 +213,7 @@ function mostrarEspera(dados) {
   esconderTudo();
   cena.classList.add('login--pergaminho');
   document.getElementById('espera-texto').textContent =
-    `Seu juramento foi recebido. A casa vai analisar o pedido de ${dados.nome_rp} para o exército ${NOMES[dados.exercito]}. Quando o administrador liberar o acesso, volte a esta página, digite o seu nome e entre com a senha que você criou.`;
+    `Seu juramento foi recebido. A casa vai analisar o pedido de ${dados.nome_rp} (${nomeDoExercito(dados.exercito)}). Quando o administrador liberar o acesso, volte a esta página, digite o seu nome e entre com a senha que você criou.`;
   document.getElementById('espera-discord').textContent = dados.discord
     ? `Discord informado: ${dados.discord}`
     : '';
@@ -237,7 +256,7 @@ function validarPedido() {
   if (!confirma) falhou('senha-confirma', 'Preencha este campo.');
   else if (senha !== confirma) falhou('senha-confirma', 'As senhas não conferem.');
   if (!exercito) {
-    document.getElementById('exercito-erro').textContent = 'Escolha o seu exército.';
+    document.getElementById('exercito-erro').textContent = 'Escolha o seu lugar na casa.';
     primeiro ||= pedido.querySelector('input[name="exercito"]');
   }
   if (primeiro) {

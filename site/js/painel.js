@@ -1,4 +1,4 @@
-// Painel dos membros: visão geral, ponto, membros, cargos, formulários recebidos e notícias.
+// Painel dos membros: visão geral, ponto, membros, cargos, formulários, notícias e estratégias.
 // O menu e os botões seguem as permissões (escopos) do cargo de quem entrou.
 // Esconder na tela é só conforto: quem decide de verdade é o servidor.
 import { api, ErroApi, mensagemDeErro } from './api.js';
@@ -24,11 +24,14 @@ import {
   exercitos,
   iconesDeFormulario,
   nomeDoExercito,
+  recrutas,
   tiposDePergunta,
 } from './conteudo.js';
+import { vistaEstrategias } from './estrategias.js';
 import { colunas, linha, barras, verEmTabela } from './graficos.js';
 
-const estado = { sessao: null, aoSair: [] };
+// segurar: a tela aberta responde se há algo sem salvar, para não perder ao trocar de tela.
+const estado = { sessao: null, aoSair: [], segurar: null };
 const pode = (escopo) => estado.sessao.escopos.includes(escopo);
 // O servidor recusa mexer em quem está acima na hierarquia; aqui só se esconde o botão.
 const alcanca = (cargo) => cargo.ordem >= estado.sessao.membro.cargo.ordem;
@@ -37,6 +40,7 @@ const VISTAS = [
   { id: 'visao', rotulo: 'Visão geral', icone: 'grafico', desenhar: vistaVisao },
   { id: 'ponto', rotulo: 'Ponto', icone: 'ampulheta', escopo: 'ponto:bater', desenhar: vistaPonto },
   { id: 'membros', rotulo: 'Membros', icone: 'pessoas', desenhar: vistaMembros },
+  { id: 'estrategias', rotulo: 'Estratégias', icone: 'mapa', desenhar: abrirEstrategias },
   {
     id: 'pedidos',
     rotulo: 'Pedidos de acesso',
@@ -648,23 +652,23 @@ function vistaMembros(alvo) {
         cargos.map((c) => h('option', { value: c.id, selected: c.id === atual }, c.nome));
 
       function mudarExercito(m) {
-        janela(`Exército de ${m.nome}`, (fechar) =>
+        janela(`Grupo de ${m.nome}`, (fechar) =>
           formularioDeJanela({
             fechar,
-            rotulo: 'Salvar exército',
+            rotulo: 'Salvar grupo',
             campos: [
               campo(
                 'm-exercito',
-                'Exército',
+                'Grupo',
                 h(
                   'select',
                   { name: 'exercito' },
-                  h('option', { value: '' }, 'Ainda sem exército'),
+                  h('option', { value: '' }, 'Ainda sem grupo'),
                   Object.entries(exercitos).map(([id, nome]) =>
                     h('option', { value: id, selected: m.exercito === id }, nome),
                   ),
                 ),
-                'A pessoa não troca o próprio exército. A correção fica registrada.',
+                'A pessoa não troca o próprio grupo. A correção fica registrada.',
               ),
             ],
             enviar: async (form) => {
@@ -672,7 +676,7 @@ function vistaMembros(alvo) {
                 metodo: 'PATCH',
                 corpo: { exercito: form.elements.exercito.value || null },
               });
-              avisar(`Exército de ${m.nome} atualizado.`);
+              avisar(`Grupo de ${m.nome} atualizado.`);
               ir();
             },
           }),
@@ -686,7 +690,7 @@ function vistaMembros(alvo) {
             { class: 'ficha' },
             h('div', {}, h('dt', {}, 'Nome no RP'), h('dd', {}, m.nome)),
             h('div', {}, h('dt', {}, 'Cargo'), h('dd', {}, m.cargo.nome)),
-            h('div', {}, h('dt', {}, 'Exército'), h('dd', {}, nomeDoExercito(m.exercito))),
+            h('div', {}, h('dt', {}, 'Grupo'), h('dd', {}, nomeDoExercito(m.exercito))),
             pode('membros:cadastrar')
               ? h('div', {}, h('dt', {}, 'Discord'), h('dd', {}, m.discord || 'Não informado'))
               : null,
@@ -782,7 +786,7 @@ function vistaMembros(alvo) {
             [
               { nome: 'Nome' },
               { nome: 'Cargo' },
-              { nome: 'Exército' },
+              { nome: 'Grupo' },
               { nome: 'Na casa desde' },
               { nome: 'Serviço' },
               ...(comAcoes ? [{ nome: 'Ações', direita: true }] : []),
@@ -844,8 +848,8 @@ function vistaMembros(alvo) {
                             {
                               class: 'botao-icone',
                               type: 'button',
-                              'aria-label': `Mudar o exército de ${m.nome}`,
-                              title: 'Mudar exército',
+                              'aria-label': `Mudar o grupo de ${m.nome}`,
+                              title: 'Mudar grupo',
                               onclick: () => mudarExercito(m),
                             },
                             icone('escudo'),
@@ -989,9 +993,7 @@ function vistaPedidos(alvo) {
   }
 
   function recrutaDe(exercito) {
-    const nome =
-      exercito === 'mantos_dourados' ? 'Recruta dos Mantos Dourados' : 'Recruta Targaryen';
-    return cargos.find((c) => c.nome === nome) || cargos.at(-1);
+    return cargos.find((c) => c.nome === recrutas[exercito]) || cargos.at(-1);
   }
 
   async function liberar(p) {
@@ -1006,7 +1008,7 @@ function vistaPedidos(alvo) {
           h(
             'p',
             {},
-            `${p.nome_rp} jurou lealdade e pediu entrada no exército ${nomeDoExercito(p.exercito)}. Liberar o acesso?`,
+            `${p.nome_rp} jurou lealdade e pediu entrada na casa. Grupo: ${nomeDoExercito(p.exercito)}. Liberar o acesso?`,
           ),
           campo(
             'p-cargo',
@@ -1101,7 +1103,7 @@ function vistaPedidos(alvo) {
               {},
               h('div', {}, h('dt', {}, 'Nome no RP'), h('dd', {}, p.nome_rp)),
               h('div', {}, h('dt', {}, 'Nome do Discord'), h('dd', {}, p.discord)),
-              h('div', {}, h('dt', {}, 'Exército'), h('dd', {}, nomeDoExercito(p.exercito))),
+              h('div', {}, h('dt', {}, 'Grupo'), h('dd', {}, nomeDoExercito(p.exercito))),
               p.motivo_recusa
                 ? h('div', {}, h('dt', {}, 'Motivo'), h('dd', {}, p.motivo_recusa))
                 : null,
@@ -2122,6 +2124,24 @@ function vistaNoticias(alvo) {
   listar();
 }
 
+// ---------- Estratégias ----------
+// A tela mora em estrategias.js e recebe daqui as peças comuns do painel.
+function abrirEstrategias(alvo) {
+  vistaEstrategias(alvo, {
+    pode,
+    membro: estado.sessao.membro,
+    aoSair: estado.aoSair,
+    segurarSaida: (temAlgoSemSalvar) => (estado.segurar = temAlgoSemSalvar),
+    avisar,
+    confirmar,
+    janela,
+    campo,
+    formularioDeJanela,
+    cabecalho,
+    tabela,
+  });
+}
+
 // ---------- Casca e rotas ----------
 let principal;
 
@@ -2202,12 +2222,13 @@ async function sair() {
 }
 
 function vistaAtual() {
-  const id = location.hash.replace(/^#\/?/, '') || 'visao';
+  const id = location.hash.replace(/^#\/?/, '').split('/')[0] || 'visao';
   return VISTAS.find((v) => v.id === id) || VISTAS[0];
 }
 
 function ir(focar = false) {
   for (const limpar of estado.aoSair.splice(0)) limpar();
+  estado.segurar = null;
   const vista = vistaAtual();
   document.title = `${vista.rotulo} — Painel da Casa Targaryen`;
   for (const nav of document.querySelectorAll('.nav')) {
@@ -2330,7 +2351,20 @@ async function iniciar() {
     torradas,
   );
 
-  addEventListener('hashchange', () => ir(true));
+  addEventListener('hashchange', async (evento) => {
+    if (estado.segurar?.()) {
+      const destino = location.hash;
+      history.replaceState(null, '', evento.oldURL);
+      const sair = await confirmar(
+        'Sair sem salvar?',
+        'O que você mudou nesta estratégia ainda não foi salvo e vai se perder.',
+        'Sair sem salvar',
+      );
+      if (!sair) return;
+      history.replaceState(null, '', destino);
+    }
+    ir(true);
+  });
   ir();
 }
 

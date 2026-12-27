@@ -4,7 +4,7 @@
 // Os dados ficam na aba do navegador (sessionStorage) e somem ao fechá-la.
 import { ErroApi } from './api.js';
 
-const CHAVE = 'tg-demo-v2';
+const CHAVE = 'tg-demo-v3';
 const CHAVE_SESSAO = 'tg-demo-sessao';
 const MIN = 60000,
   HORA = 3600000,
@@ -21,6 +21,7 @@ const TODOS = [
   'formularios:gerenciar',
   'formularios:avaliar',
   'noticias:publicar',
+  'estrategias:criar',
 ];
 
 const TIPOS = ['texto', 'texto-longo', 'escolha'];
@@ -112,6 +113,162 @@ const FORMULARIOS_DE_EXEMPLO = [
     ],
   },
 ];
+
+// Um plano inventado, só para a tela ter o que mostrar.
+export function planoDeExemplo() {
+  const em = (x, y, resto = {}) => ({
+    x,
+    y,
+    giro: null,
+    formacao: 'livre',
+    situacao: 'normal',
+    caminho: [],
+    espera: 0,
+    ...resto,
+  });
+  const peca = (id, grupo, nome, resto = {}) => ({
+    id,
+    grupo,
+    casa: null,
+    nome,
+    tropa: 'nenhuma',
+    homens: null,
+    tamanho: 'm',
+    cor: null,
+    ...resto,
+  });
+  const desenho = (id, tipo, pontos, resto = {}) => ({
+    id,
+    tipo,
+    pontos,
+    cor: 'vermelho',
+    espessura: 'media',
+    tracejado: false,
+    texto: '',
+    simbolo: null,
+    fica: false,
+    ...resto,
+  });
+  return {
+    campo: { luz: 'dia', grade: false, nomes: true, homens: true, trajetos: true },
+    pecas: [
+      peca('muro', 'exercito', 'Muralha', { tropa: 'infantaria', homens: 300, tamanho: 'g' }),
+      peca('lanca', 'exercito', 'Lanceiros', { tropa: 'lanceiros', homens: 120 }),
+      peca('flanco', 'exercito', 'Cavalaria', { tropa: 'cavalaria', homens: 80 }),
+      peca('arcos', 'mantos_dourados', 'Arqueiros', { tropa: 'arqueiros', homens: 90 }),
+      peca('guarda', 'mantos_brancos', 'Guarda', { tamanho: 'p' }),
+      peca('nobre', 'nobres', 'Nobre', { tropa: 'comando' }),
+      peca('leao', 'inimigos', '', { casa: 'lannister', tropa: 'cavalaria', homens: 250 }),
+      peca('veado', 'inimigos', '', { casa: 'baratheon', tropa: 'infantaria', homens: 200 }),
+    ],
+    momentos: [
+      {
+        id: 'm1',
+        titulo: 'Posição inicial',
+        narracao: 'A casa espera na margem sul. Os inimigos descem pela estrada do norte.',
+        duracao: 3,
+        pausa: 3,
+        posicoes: {
+          muro: em(1010, 690, { giro: 0, formacao: 'muralha' }),
+          lanca: em(860, 720, { giro: 0, formacao: 'linha' }),
+          flanco: em(1420, 690, { giro: 0, formacao: 'coluna', situacao: 'escondido' }),
+          arcos: em(700, 620, { giro: 20, formacao: 'linha' }),
+          guarda: em(1275, 800),
+          nobre: em(1190, 790),
+          leao: em(560, 130, { formacao: 'cunha', giro: 110 }),
+          veado: em(900, 80, { formacao: 'coluna', giro: 200 }),
+        },
+        desenhos: [
+          desenho(
+            'd1',
+            'area',
+            [
+              [850, 380],
+              [1090, 520],
+            ],
+            {
+              cor: 'laranja',
+              texto: 'Vau',
+              tracejado: true,
+              fica: true,
+            },
+          ),
+          desenho('d2', 'marca', [[620, 690]], { cor: 'preto', simbolo: 'observar' }),
+        ],
+      },
+      {
+        id: 'm2',
+        titulo: 'O inimigo entra no vau',
+        narracao: 'Ninguém avança. Os arqueiros atiram quando a frente inimiga pisar na água.',
+        duracao: 4,
+        pausa: 2,
+        posicoes: {
+          leao: em(940, 330, {
+            formacao: 'cunha',
+            caminho: [
+              [800, 160],
+              [900, 250],
+            ],
+          }),
+          veado: em(860, 190, { formacao: 'coluna', espera: 1 }),
+          muro: em(990, 590, { giro: 0, formacao: 'muralha', espera: 1.5 }),
+        },
+        desenhos: [
+          desenho(
+            'd3',
+            'seta',
+            [
+              [720, 580],
+              [810, 460],
+              [900, 400],
+            ],
+            {
+              cor: 'dourado',
+              tracejado: true,
+              texto: 'Flechas',
+            },
+          ),
+        ],
+      },
+      {
+        id: 'm3',
+        titulo: 'A cavalaria fecha por trás',
+        narracao: 'A cavalaria sai da mata, cruza o rio a leste e corta a volta pela estrada.',
+        duracao: 5,
+        pausa: 2,
+        posicoes: {
+          leao: em(960, 450, { formacao: 'cunha', situacao: 'combate' }),
+          muro: em(990, 560, { giro: 0, formacao: 'muralha', situacao: 'combate' }),
+          flanco: em(990, 230, {
+            formacao: 'cunha',
+            caminho: [
+              [1390, 520],
+              [1330, 330],
+              [1170, 230],
+            ],
+          }),
+        },
+        desenhos: [],
+      },
+      {
+        id: 'm4',
+        titulo: 'Cerco fechado',
+        narracao: 'Os lanceiros sobem pela esquerda. Quem fugir encontra a cavalaria na estrada.',
+        duracao: 4,
+        pausa: 3,
+        posicoes: {
+          lanca: em(790, 470, { formacao: 'linha', giro: 60, caminho: [[810, 600]] }),
+          leao: em(960, 450, { formacao: 'livre', situacao: 'caido' }),
+          veado: em(640, 60, { formacao: 'coluna', situacao: 'recuo' }),
+          flanco: em(860, 160, { formacao: 'cunha', giro: 270 }),
+        },
+        desenhos: [
+          desenho('d4', 'marca', [[850, 285]], { simbolo: 'bandeira', texto: 'Estrada tomada' }),
+        ],
+      },
+    ],
+  };
+}
 
 function sorteio(semente) {
   let a = semente;
@@ -313,6 +470,19 @@ function criarBanco() {
     respostas,
     formularios: structuredClone(FORMULARIOS_DE_EXEMPLO),
     pedidos: [],
+    estrategias: [
+      {
+        id: 1,
+        nome: 'Defesa do vau',
+        descricao: 'Estratégia de exemplo: segurar a travessia do rio e fechar o cerco por trás.',
+        publico: ['todos'],
+        autor_id: 1,
+        criada_em: iso(hoje - 3 * DIA + 20 * HORA),
+        atualizada_em: iso(hoje - 3 * DIA + 20 * HORA),
+        versao: 1,
+        plano: planoDeExemplo(),
+      },
+    ],
     proximo: 1000,
   };
 }
@@ -469,6 +639,57 @@ function codigoDoTitulo(bd, titulo) {
 
 function sessaoPara(bd, m) {
   return { membro: membroPublico(bd, m), escopos: escoposDe(bd, m) };
+}
+
+// As mesmas regras de app/estrategias/servico.py. O formato do plano só o servidor confere.
+const criaEstrategia = (bd, eu) => escoposDe(bd, eu).includes('estrategias:criar');
+function mexeNaEstrategia(bd, eu, e) {
+  if (!criaEstrategia(bd, eu)) return false;
+  if (e.autor_id === eu.id) return true;
+  const ordem = cargoDe(bd, eu).ordem;
+  const autor = bd.membros.find((m) => m.id === e.autor_id);
+  return e.publico.length > 0 && (ordem === 1 || !autor || ordem < cargoDe(bd, autor).ordem);
+}
+const veEstrategia = (bd, eu, e) =>
+  e.autor_id === eu.id ||
+  e.publico.includes('todos') ||
+  e.publico.includes(eu.exercito) ||
+  mexeNaEstrategia(bd, eu, e);
+
+function estrategiaPublica(bd, eu, e, completa = true) {
+  const { id, nome, descricao, publico, criada_em, atualizada_em } = e;
+  return {
+    id,
+    nome,
+    descricao,
+    publico,
+    autor: bd.membros.find((m) => m.id === e.autor_id)?.nome || 'Quem saiu da casa',
+    criada_em,
+    atualizada_em,
+    pode_editar: mexeNaEstrategia(bd, eu, e),
+    ...(completa ? { versao: e.versao, plano: e.plano } : {}),
+  };
+}
+function acharEstrategia(bd, eu, id, mexer) {
+  const e = bd.estrategias.find((x) => String(x.id) === id && veEstrategia(bd, eu, x));
+  if (!e) throw erro(404, 'NAO_ENCONTRADO', 'Essa estratégia não existe mais.');
+  if (mexer && !mexeNaEstrategia(bd, eu, e))
+    throw erro(403, 'SEM_PERMISSAO', 'Só o autor ou um cargo acima dele mexe aqui.');
+  return e;
+}
+function validarEstrategia(corpo) {
+  const nome = texto(corpo.nome);
+  if (nome.length < 3 || nome.length > 80)
+    throw erro(422, 'VALIDACAO', 'Corrija os campos marcados.', {
+      nome: 'O nome precisa ter de 3 a 80 letras.',
+    });
+  const publico = Array.isArray(corpo.publico) ? corpo.publico : [];
+  return {
+    nome,
+    descricao: texto(corpo.descricao),
+    publico: publico.includes('todos') ? ['todos'] : publico,
+    plano: corpo.plano,
+  };
 }
 
 // ---------- Operações ----------
@@ -872,6 +1093,70 @@ const ROTAS = [
           status: 'Use pendente, aprovada ou recusada.',
         });
       return Object.assign(achar(bd.respostas, p[0]), { status: corpo.status });
+    },
+  ],
+
+  [
+    'GET',
+    /^\/api\/estrategias$/,
+    ({ bd, eu }) => {
+      exigir(bd, eu);
+      return {
+        itens: bd.estrategias
+          .filter((e) => veEstrategia(bd, eu, e))
+          .sort((a, b) => b.criada_em.localeCompare(a.criada_em))
+          .map((e) => estrategiaPublica(bd, eu, e, false)),
+      };
+    },
+  ],
+  [
+    'GET',
+    /^\/api\/estrategias\/(\d+)$/,
+    ({ bd, eu, p }) => {
+      exigir(bd, eu);
+      return estrategiaPublica(bd, eu, acharEstrategia(bd, eu, p[0]));
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/estrategias$/,
+    ({ bd, eu, corpo }) => {
+      exigir(bd, eu, 'estrategias:criar');
+      const agora = iso(Date.now());
+      const nova = {
+        id: bd.proximo++,
+        autor_id: eu.id,
+        criada_em: agora,
+        atualizada_em: agora,
+        versao: 1,
+        ...validarEstrategia(corpo),
+      };
+      bd.estrategias.push(nova);
+      return estrategiaPublica(bd, eu, nova);
+    },
+  ],
+  [
+    'PATCH',
+    /^\/api\/estrategias\/(\d+)$/,
+    ({ bd, eu, corpo, p }) => {
+      exigir(bd, eu, 'estrategias:criar');
+      const e = acharEstrategia(bd, eu, p[0], true);
+      if (e.versao !== corpo.versao)
+        throw erro(409, 'CONFLITO', 'Outra pessoa salvou esta estratégia enquanto você editava.');
+      const dados = validarEstrategia(corpo);
+      if (!dados.publico.length && e.autor_id !== eu.id)
+        throw erro(409, 'CONFLITO', 'Só o autor pode transformar a estratégia em rascunho.');
+      Object.assign(e, dados, { versao: e.versao + 1, atualizada_em: iso(Date.now()) });
+      return estrategiaPublica(bd, eu, e);
+    },
+  ],
+  [
+    'DELETE',
+    /^\/api\/estrategias\/(\d+)$/,
+    ({ bd, eu, p }) => {
+      exigir(bd, eu, 'estrategias:criar');
+      bd.estrategias.splice(bd.estrategias.indexOf(acharEstrategia(bd, eu, p[0], true)), 1);
+      return null;
     },
   ],
 

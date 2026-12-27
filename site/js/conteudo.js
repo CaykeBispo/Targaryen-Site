@@ -47,12 +47,24 @@ export const tiposDePergunta = [
 
 export const privacidade = 'Suas respostas são usadas só para a casa avaliar o pedido.';
 
+// Os grupos da casa. O servidor chama este campo de "exercito"; na tela é "grupo", porque
+// nobre não é exército.
 export const exercitos = {
   targaryen: 'Targaryen',
   mantos_dourados: 'Mantos Dourados',
+  mantos_brancos: 'Mantos Brancos',
+  nobres: 'Nobres',
 };
 
-export const nomeDoExercito = (id) => exercitos[id] || 'Ainda sem exército';
+export const nomeDoExercito = (id) => exercitos[id] || 'Ainda sem grupo';
+
+// Cargo com que cada um entra quando o pedido de acesso é liberado.
+export const recrutas = {
+  targaryen: 'Recruta Targaryen',
+  mantos_dourados: 'Recruta dos Mantos Dourados',
+  mantos_brancos: 'Recruta dos Mantos Brancos',
+  nobres: 'Nobre',
+};
 
 // Permissões (escopos) que um cargo pode ter. O servidor devolve só os códigos;
 // os nomes para a tela ficam aqui.
@@ -98,6 +110,11 @@ export const escopos = [
     nome: 'Publicar notícias',
     descricao: 'Escrever, corrigir e apagar notícias da casa.',
   },
+  {
+    id: 'estrategias:criar',
+    nome: 'Criar estratégias',
+    descricao: 'Montar planos de batalha no mapa e escolher quem pode ver cada um.',
+  },
 ];
 
 // Brasões do rodapé, na ordem em que aparecem.
@@ -111,3 +128,86 @@ export const casasDeWesteros = [
   { nome: 'Tyrell', imagem: '/img/casas/tyrell.webp' },
   { nome: 'Velaryon', imagem: '/img/casas/velaryon.webp' },
 ];
+
+// ---------- Estratégias ----------
+// Os códigos (id) são conferidos pelo servidor em app/estrategias/esquemas.py.
+
+// Quem pode ver uma estratégia, além de "todo mundo".
+export const publicosDeEstrategia = [
+  { id: 'targaryen', nome: 'Exército Targaryen' },
+  { id: 'mantos_dourados', nome: 'Mantos Dourados' },
+  { id: 'mantos_brancos', nome: 'Mantos Brancos' },
+  { id: 'nobres', nome: 'Nobres' },
+];
+
+export const gruposDePecas = [
+  { id: 'exercito', nome: 'Exército' },
+  { id: 'mantos_dourados', nome: 'Mantos Dourados' },
+  { id: 'mantos_brancos', nome: 'Mantos Brancos' },
+  { id: 'nobres', nome: 'Nobres' },
+];
+
+export const tropas = [
+  { id: 'nenhuma', nome: 'Sem tipo' },
+  { id: 'infantaria', nome: 'Infantaria', icone: 'espada' },
+  { id: 'lanceiros', nome: 'Lanceiros', icone: 'lanca' },
+  { id: 'arqueiros', nome: 'Arqueiros', icone: 'arco' },
+  { id: 'cavalaria', nome: 'Cavalaria', icone: 'ferradura' },
+  { id: 'cerco', nome: 'Armas de cerco', icone: 'ariete' },
+  { id: 'batedores', nome: 'Batedores', icone: 'olho' },
+  { id: 'comando', nome: 'Comando', icone: 'bandeira' },
+];
+
+export const formacoes = [
+  { id: 'livre', nome: 'Sem formação' },
+  { id: 'linha', nome: 'Linha' },
+  { id: 'coluna', nome: 'Coluna' },
+  { id: 'cunha', nome: 'Cunha' },
+  { id: 'circulo', nome: 'Círculo' },
+  { id: 'muralha', nome: 'Muralha de escudos' },
+];
+
+export const situacoesDePeca = [
+  { id: 'normal', nome: 'Pronta' },
+  { id: 'combate', nome: 'Em combate', icone: 'combate' },
+  { id: 'escondido', nome: 'Escondida', icone: 'olho' },
+  { id: 'recuo', nome: 'Recuando', icone: 'recuo' },
+  { id: 'caido', nome: 'Derrotada', icone: 'fechar' },
+  { id: 'fora', nome: 'Fora do campo' },
+];
+
+export const simbolosDoMapa = [
+  { id: 'alvo', nome: 'Alvo', icone: 'alvo' },
+  { id: 'armadilha', nome: 'Armadilha', icone: 'armadilha' },
+  { id: 'fogo', nome: 'Fogo', icone: 'chama' },
+  { id: 'acampamento', nome: 'Acampamento', icone: 'tenda' },
+  { id: 'torre', nome: 'Torre', icone: 'torre' },
+  { id: 'bandeira', nome: 'Ponto de encontro', icone: 'bandeira' },
+  { id: 'perigo', nome: 'Perigo', icone: 'alerta' },
+  { id: 'observar', nome: 'Vigia', icone: 'olho' },
+];
+
+export const coresDoMapa = [
+  { id: 'vermelho', nome: 'Vermelho' },
+  { id: 'laranja', nome: 'Laranja' },
+  { id: 'dourado', nome: 'Dourado' },
+  { id: 'prata', nome: 'Prata' },
+  { id: 'preto', nome: 'Preto' },
+];
+
+export const luzesDoCampo = [
+  { id: 'dia', nome: 'Dia' },
+  { id: 'entardecer', nome: 'Entardecer' },
+  { id: 'noite', nome: 'Noite' },
+  { id: 'nevoa', nome: 'Névoa' },
+];
+
+// "todos" vale para a casa inteira; lista vazia é rascunho.
+export function nomeDoPublico(publico) {
+  if (!publico.length) return 'Rascunho, só o autor';
+  if (publico.includes('todos')) return 'Todo mundo da casa';
+  return publicosDeEstrategia
+    .filter((p) => publico.includes(p.id))
+    .map((p) => p.nome)
+    .join(', ');
+}

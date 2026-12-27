@@ -7,7 +7,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.banco import Base, CriadoEm, Id
 
-EXERCITOS = ("targaryen", "mantos_dourados")
+# Os grupos da casa. Nobre não é tropa, mas pede acesso e vê estratégias como os outros.
+EXERCITOS = ("targaryen", "mantos_dourados", "mantos_brancos", "nobres")
 STATUS_PEDIDO = ("pendente", "aprovado", "recusado")
 ORIGENS = ("cadastro_admin", "pedido_acesso")
 
@@ -17,7 +18,10 @@ class PedidoAcesso(Base):
 
     __tablename__ = "pedido_acesso"
     __table_args__ = (
-        CheckConstraint("exercito IN ('targaryen', 'mantos_dourados')", name="exercito_conhecido"),
+        CheckConstraint(
+            "exercito IN ('targaryen', 'mantos_dourados', 'mantos_brancos', 'nobres')",
+            name="exercito_conhecido",
+        ),
         CheckConstraint("status IN ('pendente', 'aprovado', 'recusado')", name="status_conhecido"),
         Index(
             "uq_pedido_acesso_nome_pendente",

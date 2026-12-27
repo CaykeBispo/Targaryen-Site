@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import select, update
 
 from app.acesso.modelos import PedidoAcesso
@@ -121,3 +122,17 @@ def test_pedido_pendente_aparece_na_visao_geral(entrar_como, visitante):
     admin = entrar_como("ana", escopos=["membros:cadastrar"])
     pedir(visitante)
     assert admin.get("/api/painel/resumo").json()["pedidos_pendentes"] == 1
+
+
+@pytest.mark.parametrize(
+    ("grupo", "cargo"),
+    [("mantos_brancos", "Recruta dos Mantos Brancos"), ("nobres", "Nobre")],
+)
+def test_cada_grupo_entra_com_o_cargo_proprio(entrar_como, visitante, grupo, cargo):
+    admin = entrar_como("ana", escopos=["membros:cadastrar", "cargos:gerenciar"])
+    pedido = pedir(visitante, exercito=grupo).json()
+    r = admin.post(f"/api/acesso/pedidos/{pedido['id']}/liberar", json={})
+    assert r.status_code == 200, r.text
+    assert r.json()["exercito"] == grupo
+    assert r.json()["cargo"]["nome"] == cargo
+    assert pedir(visitante, nome_rp="Outro", discord="outro", exercito="stark").status_code == 422

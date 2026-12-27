@@ -29,6 +29,8 @@ SEM_ESCOPO = {
     ("POST", "/api/sessao/senha"),
     ("GET", "/api/cargos"),
     ("GET", "/api/painel/resumo"),
+    ("GET", "/api/estrategias"),  # cada um só recebe as que pode ver
+    ("GET", "/api/estrategias/{estrategia_id}"),
 }
 
 

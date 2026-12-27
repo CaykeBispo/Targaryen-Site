@@ -1,6 +1,7 @@
 // Membros da casa, agrupados por cargo, do primeiro ao último.
 import { api } from './api.js';
 import { h, carregar, mesAno, numero, montarLayout } from './comum.js';
+import { nomeDoExercito } from './conteudo.js';
 
 montarLayout();
 
@@ -46,13 +47,7 @@ carregar(
                 'li',
                 {},
                 h('strong', {}, m.nome),
-                m.exercito
-                  ? h(
-                      'span',
-                      {},
-                      m.exercito === 'mantos_dourados' ? 'Mantos Dourados' : 'Targaryen',
-                    )
-                  : null,
+                m.exercito ? h('span', {}, nomeDoExercito(m.exercito)) : null,
                 h('span', {}, `Na casa desde ${mesAno(m.desde)}`),
                 m.em_servico ? h('span', { class: 'brasa' }, 'Em serviço') : null,
               ),

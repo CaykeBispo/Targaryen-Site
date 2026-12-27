@@ -170,7 +170,7 @@
               </div>
 
               <fieldset class="exercitos">
-                <legend>Qual seu exército?</legend>
+                <legend>Qual é o seu lugar na casa?</legend>
                 <div class="exercitos__opcoes">
                   <label class="exercito exercito--targaryen">
                     <input type="radio" name="exercito" value="targaryen" />
@@ -181,6 +181,18 @@
                     <input type="radio" name="exercito" value="mantos_dourados" />
                     <span class="exercito__manto" aria-hidden="true"></span>
                     <span>Mantos Dourados</span>
+                  </label>
+                  <label class="exercito exercito--brancos">
+                    <input type="radio" name="exercito" value="mantos_brancos" />
+                    <span class="exercito__manto" aria-hidden="true"></span>
+                    <span>Mantos Brancos</span>
+                  </label>
+                  <label class="exercito exercito--nobres">
+                    <input type="radio" name="exercito" value="nobres" />
+                    <svg class="icone exercito__coroa" aria-hidden="true">
+                      <use href="/img/icones.svg#i-coroa" />
+                    </svg>
+                    <span>Nobres</span>
                   </label>
                 </div>
                 <p class="erro" id="exercito-erro"></p>

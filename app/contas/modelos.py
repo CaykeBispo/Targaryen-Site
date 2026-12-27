@@ -19,6 +19,7 @@ ESCOPOS = (
     "formularios:gerenciar",
     "formularios:avaliar",
     "noticias:publicar",
+    "estrategias:criar",
 )
 _LISTA_SQL = ", ".join(f"'{e}'" for e in ESCOPOS)
 
@@ -54,7 +55,8 @@ class Membro(Base):
             postgresql_where=text("desligado_em IS NULL"),
         ),
         CheckConstraint(
-            "exercito IS NULL OR exercito IN ('targaryen', 'mantos_dourados')",
+            "exercito IS NULL OR exercito IN "
+            "('targaryen', 'mantos_dourados', 'mantos_brancos', 'nobres')",
             name="exercito_conhecido",
         ),
         CheckConstraint(

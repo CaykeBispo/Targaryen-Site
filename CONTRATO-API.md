@@ -93,6 +93,7 @@ Cada cargo tem uma lista de escopos. O membro herda os do seu cargo.
 | `formularios:gerenciar` | criar formulários, escolher as perguntas, abrir, fechar e apagar |
 | `formularios:avaliar`   | ler, aprovar e recusar formulários recebidos                     |
 | `noticias:publicar`     | escrever, corrigir e apagar notícias                             |
+| `estrategias:criar`     | montar estratégias e escolher quem vê cada uma                   |
 
 Os nomes mostrados na tela ficam em `site/js/conteudo.js`.
 
@@ -110,7 +111,7 @@ Ponto:   { "id": 41, "membro": { "id": 3, "nome": "Rhaegon" }, "entrada": "...",
 `tipo` da pergunta: `texto` (uma linha, até 120 letras), `texto-longo` (até 1500) ou `escolha` (só então vem `opcoes`). `icone` é um dos nomes de `iconesDeFormulario` em `site/js/conteudo.js`.
 
 `ordem` é a posição do cargo na hierarquia (1 é o primeiro). `saida` é `null` enquanto o membro está em serviço.
-`exercito` é `"targaryen"`, `"mantos_dourados"` ou `null` (membro antigo ainda sem exército). Discord, usuário e senha não saem na lista pública.
+`exercito` é `"targaryen"`, `"mantos_dourados"`, `"mantos_brancos"`, `"nobres"` ou `null` (membro antigo ainda sem grupo; na tela o campo se chama "Grupo"). Discord, usuário e senha não saem na lista pública.
 
 ## Parte aberta
 
@@ -155,7 +156,7 @@ Outros: 422, 429 (10 por nome ou 30 por endereço a cada 15 minutos)
 POST /api/acesso/pedidos (público)
 Usado em: `entrar.html`, depois do juramento
 
-Envia: `{ "nome_rp": "...", "discord": "...", "senha": "...", "exercito": "targaryen" | "mantos_dourados", "juramento": true }`
+Envia: `{ "nome_rp": "...", "discord": "...", "senha": "...", "exercito": "targaryen" | "mantos_dourados" | "mantos_brancos" | "nobres", "juramento": true }`
 Regras: nome de 2 a 60 letras; Discord de 2 a 40; senha de 10 a 128; juramento precisa ser `true`
 Sucesso 201: `{ "id": 4, "status": "pendente", "nome_rp": "...", "exercito": "targaryen" }`
 Erro 422: `campos` com `nome_rp`, `discord`, `senha`, `exercito` ou `juramento`
@@ -252,7 +253,7 @@ Sucesso 200: `{ "itens": [ { Membro, "discord": "...", "origem": "cadastro_admin
 Discord só aparece aqui, nunca na página pública.
 
 PATCH /api/membros/{id}/exercito (`membros:editar`)
-Envia: `{ "exercito": "targaryen" | "mantos_dourados" | null }`
+Envia: `{ "exercito": "targaryen" | "mantos_dourados" | "mantos_brancos" | "nobres" | null }`
 Sucesso 200: Membro
 A correção fica registrada. A própria pessoa não troca o exército.
 
@@ -264,7 +265,7 @@ Sucesso 200: `{ "itens": [ { "id": 4, "nome_rp": "...", "discord": "...", "exerc
 Pendentes vêm do mais antigo para o mais novo.
 
 POST /api/acesso/pedidos/{id}/liberar (`membros:cadastrar`)
-Envia: `{ "cargo_id": 6 }` (`cargo_id` pode faltar: aí entra o recruta daquele exército)
+Envia: `{ "cargo_id": 6 }` (`cargo_id` pode faltar: aí entra o cargo inicial daquele grupo; o dos nobres se chama "Nobre")
 Sucesso 200: Membro. O nome público é o nome no RP; o usuário de login nasce desse nome; a senha é a do pedido; o membro fica no exército escolhido
 Erro 409: pedido já analisado, ou o nome já é de um membro
 
@@ -341,3 +342,48 @@ Envia os mesmos três campos. Sucesso 200: Notícia
 
 DELETE /api/noticias/{id} (`noticias:publicar`)
 Sucesso 204
+
+### Estratégias
+
+O plano de batalha em cima do mapa (`site/img/campo-batalha.jpg`), com animação de um momento para o outro.
+
+Quem vê: o autor; quem está no público escolhido; e, fora os rascunhos, quem tem `estrategias:criar` e um cargo acima do cargo do autor (o cargo 1 vê e corrige todas). Quem corrige e apaga: o autor ou esse cargo acima, sempre com `estrategias:criar`. Para os outros, a estratégia responde 404, como se não existisse.
+
+`publico`: `["todos"]` (todos os membros da casa), qualquer mistura de `"targaryen"`, `"mantos_dourados"`, `"mantos_brancos"` e `"nobres"`, ou `[]` (rascunho, só o autor vê). Nunca aparece na parte aberta do site.
+
+GET /api/estrategias (qualquer membro)
+Sucesso 200, as 200 mais recentes: `{ "itens": [ { "id": 7, "nome": "Defesa do vau", "descricao": "...", "publico": ["todos"], "autor": "Vaelor", "criada_em": "...", "atualizada_em": "...", "pode_editar": false } ] }`
+
+GET /api/estrategias/{id} (qualquer membro que pode ver)
+Sucesso 200: Estratégia = os campos da lista e mais `versao` e `plano`
+Erro 404: não existe, ou não é para este membro
+
+POST /api/estrategias (`estrategias:criar`)
+Envia: `{ "nome": "...", "descricao": "...", "publico": ["mantos_brancos"], "plano": Plano }`
+Regras: nome de 3 a 80 letras; descrição até 500. O autor é quem está logado
+Sucesso 201: Estratégia
+
+PATCH /api/estrategias/{id} (`estrategias:criar`)
+Envia os mesmos campos e `versao`, a que veio na leitura. Autor e data de criação não mudam
+Sucesso 200: Estratégia, com a versão nova
+Erro 403: a estratégia é de alguém com cargo igual ou acima
+Erro 409: outra pessoa salvou antes (`versao` antiga), ou quem não é o autor tentou virar rascunho
+
+DELETE /api/estrategias/{id} (`estrategias:criar`)
+Sucesso 204
+
+```json
+Plano:   { "campo": { "luz": "dia", "grade": false, "nomes": true, "homens": true, "trajetos": true }, "pecas": [Peça], "momentos": [Momento] }
+Peça:    { "id": "a1", "grupo": "inimigos", "casa": "lannister", "nome": "", "tropa": "cavalaria", "homens": 250, "tamanho": "m", "cor": null }
+Momento: { "id": "m2", "titulo": "...", "narracao": "...", "duracao": 4, "pausa": 1, "posicoes": { "a1": Posição }, "desenhos": [Desenho] }
+Posição: { "x": 940, "y": 330, "giro": null, "formacao": "cunha", "situacao": "normal", "caminho": [[800, 160]], "espera": 0 }
+Desenho: { "id": "d1", "tipo": "seta", "pontos": [[720, 580], [900, 400]], "cor": "vermelho", "espessura": "media", "tracejado": false, "texto": "", "simbolo": null, "fica": false }
+```
+
+- O campo mede 1600 x 900, em números inteiros, com a origem no canto de cima à esquerda.
+- Um momento guarda só as peças que mudaram nele; as outras continuam como no momento anterior. O primeiro é a posição inicial.
+- `duracao` e `espera` são segundos: quanto a peça leva para chegar e quanto espera antes de sair. `pausa` é o tempo parado no fim do momento.
+- `giro` em graus (0 é para cima); `null` faz a peça virar sozinha para onde anda. `caminho` são os pontos por onde ela passa.
+- `fica`: o desenho continua nos momentos seguintes.
+- Limites: 60 peças, 20 momentos, 30 desenhos por momento e 24 pontos por caminho ou desenho.
+- As listas de `grupo`, `tropa`, `formacao`, `situacao`, `simbolo`, `cor` e `luz` ficam em `app/estrategias/esquemas.py`, com os nomes da tela em `site/js/conteudo.js`. As casas inimigas são as do rodapé.

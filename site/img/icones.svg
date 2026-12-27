@@ -30,4 +30,36 @@
   <symbol id="i-caixa" viewBox="0 0 24 24"><path d="M4 13l2.500-8h11L20 13v6H4zM4 13h5l1 2.500h4l1-2.500h5"/></symbol>
   <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-descer" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></symbol>
+  <symbol id="i-manto" viewBox="0 0 24 24"><path d="M9 4h6l1 3c2 3.500 3.500 8 3.500 13-2.500-1.200-5-1.200-7.500 0-2.500-1.200-5-1.200-7.500 0C4.500 15 6 10.500 8 7zM8 7c2.500 1.300 5.500 1.300 8 0M12 8v12"/></symbol>
+  <symbol id="i-lanca" viewBox="0 0 24 24"><path d="M5 19L15 9M13 7l7-3-3 7z"/></symbol>
+  <symbol id="i-arco" viewBox="0 0 24 24"><path d="M7 3c8 2.500 12 6.500 14 14M7 3l14 14M4 20L15 9M4 20v-3.500M4 20h3.500"/></symbol>
+  <symbol id="i-ferradura" viewBox="0 0 24 24"><path d="M7.500 20H4.500C4 17 4 14 4 11.500a8 8 0 0 1 16 0c0 2.500 0 5.500-.5 8.500h-3c.7-3 1-6 1-8.500a5.500 5.500 0 0 0-11 0c0 2.500.3 5.500 1 8.500z"/></symbol>
+  <symbol id="i-ariete" viewBox="0 0 24 24"><path d="M3 9h13M3 13h13M16 7.500h2.500L21 11l-2.500 3.500H16zM6 9v4M10 9v4M6 5l3 4 3-4"/><circle cx="6" cy="18" r="2"/><circle cx="13" cy="18" r="2"/></symbol>
+  <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.500"/></symbol>
+  <symbol id="i-tenda" viewBox="0 0 24 24"><path d="M12 4L3 20h18zM12 11l-4 9M12 11l4 9M12 4V2.500"/></symbol>
+  <symbol id="i-bandeira" viewBox="0 0 24 24"><path d="M6 21V3M6 4h12l-3 4 3 4H6"/></symbol>
+  <symbol id="i-alvo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+  <symbol id="i-armadilha" viewBox="0 0 24 24"><path d="M3 17h18M4 17l2-7 3 7 3-9 3 9 3-7 2 7"/></symbol>
+  <symbol id="i-combate" viewBox="0 0 24 24"><path d="M4 4l12 12M20 4L8 16M4 4v3M4 4h3M20 4v3M20 4h-3M13.500 18.500l5-5M10.500 18.500l-5-5M17 17l3 3M7 17l-3 3"/></symbol>
+  <symbol id="i-recuo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-tocar" viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></symbol>
+  <symbol id="i-pausar" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-anterior" viewBox="0 0 24 24"><path d="M18 5v14L8 12zM6 5v14"/></symbol>
+  <symbol id="i-proximo" viewBox="0 0 24 24"><path d="M6 5v14l10-7zM18 5v14"/></symbol>
+  <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M4 12a7 7 0 0 1 7-7h7M15 2l3 3-3 3M20 12a7 7 0 0 1-7 7H6M9 22l-3-3 3-3"/></symbol>
+  <symbol id="i-desfazer" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h9.500a5.500 5.500 0 0 1 0 11H9"/></symbol>
+  <symbol id="i-refazer" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9h-9.500a5.500 5.500 0 0 0 0 11H15"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M6 3l13 8-6 1.500L10 19z"/></symbol>
+  <symbol id="i-caminho" viewBox="0 0 24 24"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h7a3.500 3.500 0 0 0 0-7h-4a3.500 3.500 0 0 1 0-7h7"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M4 20L20 4M11 4h9v9"/></symbol>
+  <symbol id="i-linha" viewBox="0 0 24 24"><path d="M4 20L20 4"/></symbol>
+  <symbol id="i-area" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="6.500"/></symbol>
+  <symbol id="i-texto" viewBox="0 0 24 24"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></symbol>
+  <symbol id="i-mao" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9.500 5.500L12 3l2.500 2.500M9.500 18.500L12 21l2.500-2.500M5.500 9.500L3 12l2.500 2.500M18.500 9.500L21 12l-2.500 2.500"/></symbol>
+  <symbol id="i-aproximar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.500 15.500L20 20M11 8.500v5M8.500 11h5"/></symbol>
+  <symbol id="i-afastar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.500 15.500L20 20M8.500 11h5"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><path d="M9 8h11v12H9zM5 16H4V4h11v1"/></symbol>
+  <symbol id="i-tela-cheia" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-salvar" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
 </svg>

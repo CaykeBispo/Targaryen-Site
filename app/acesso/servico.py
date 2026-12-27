@@ -19,6 +19,8 @@ PRAZO_NOVO_PEDIDO = timedelta(hours=24)
 RECRUTA = {
     "targaryen": "Recruta Targaryen",
     "mantos_dourados": "Recruta dos Mantos Dourados",
+    "mantos_brancos": "Recruta dos Mantos Brancos",
+    "nobres": "Nobre",
 }
 
 
