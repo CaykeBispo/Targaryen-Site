@@ -25,9 +25,12 @@ POST /api/sessao (público)
 Usado em: `entrar.html`
 
 Envia: `{ "usuario": "rhaegon", "senha": "..." }`
+O campo `usuario` aceita o usuário de login ou o nome na casa, sem diferenciar maiúsculas.
 Sucesso 200: `{ "membro": Membro, "escopos": ["ponto:bater", "..."], "trocar_senha": false }` e define o cookie de sessão
 Erro 401 `LOGIN_INVALIDO`: usuário ou senha não conferem (mesma mensagem para os dois casos)
 Outros: 422 campo faltando, 429 muitas tentativas (8 por usuário ou 50 por endereço de internet, a cada 15 minutos)
+
+Pedido pendente não abre sessão.
 
 Na demonstração não há senha: `exemplo.js` aceita `{ "cargo_id": 5 }` e entra como o primeiro membro daquele cargo. Isso não faz parte do contrato do servidor.
 
@@ -96,7 +99,7 @@ Os nomes mostrados na tela ficam em `site/js/conteudo.js`.
 ## Formatos usados em várias respostas
 
 ```json
-Membro:  { "id": 3, "nome": "Rhaegon", "cargo": { "id": 3, "nome": "Comandante", "ordem": 3 }, "desde": "2026-09-16T15:00:00-03:00", "em_servico": true }
+Membro:  { "id": 3, "nome": "Rhaegon", "cargo": { "id": 3, "nome": "Comandante", "ordem": 3 }, "desde": "2026-09-16T15:00:00-03:00", "em_servico": true, "exercito": "targaryen" }
 Cargo:   { "id": 3, "nome": "Comandante", "ordem": 3, "escopos": ["ponto:bater", "ponto:ver_todos"], "membros": 2 }
 Notícia: { "id": 1, "titulo": "...", "resumo": "...", "corpo": "...", "autor": "Rhaegon", "publicada_em": "2026-12-20T18:00:00-03:00" }
 Formulário: { "id": "exercito", "titulo": "Alistamento no exército", "descricao": "...", "botao": "Enviar alistamento", "icone": "espada", "ativo": true, "campos": [Pergunta] }
@@ -107,6 +110,7 @@ Ponto:   { "id": 41, "membro": { "id": 3, "nome": "Rhaegon" }, "entrada": "...",
 `tipo` da pergunta: `texto` (uma linha, até 120 letras), `texto-longo` (até 1500) ou `escolha` (só então vem `opcoes`). `icone` é um dos nomes de `iconesDeFormulario` em `site/js/conteudo.js`.
 
 `ordem` é a posição do cargo na hierarquia (1 é o primeiro). `saida` é `null` enquanto o membro está em serviço.
+`exercito` é `"targaryen"`, `"mantos_dourados"` ou `null` (membro antigo ainda sem exército). Discord, usuário e senha não saem na lista pública.
 
 ## Parte aberta
 
@@ -134,7 +138,31 @@ GET /api/membros (público)
 Usado em: `membros.html` e painel
 Sucesso 200: `{ "itens": [Membro] }`, ordenado por `cargo.ordem` e depois por nome
 
-A resposta pública traz só o que aparece no site. O usuário de login nunca sai aqui.
+A resposta pública traz só o que aparece no site. O usuário de login nunca sai aqui. O exército aparece quando já foi definido.
+
+### Consultar o nome na entrada
+
+POST /api/acesso/consultar (público)
+Usado em: `entrar.html`
+
+Envia: `{ "nome": "Vaelor Targaryen" }`
+Sucesso 200: `{ "situacao": "membro" | "desconhecido" | "pendente" | "recusado", "nome_rp": "...", "exercito": "targaryen", "motivo": "...", "pode_pedir": false }`
+Não devolve senha, hash, Discord nem lista de membros. `motivo` só vem na recusa. `pode_pedir` fica verdadeiro quando um nome desconhecido, ou uma recusa com mais de 24 horas, pode abrir um pedido novo.
+Outros: 422, 429 (10 por nome ou 30 por endereço a cada 15 minutos)
+
+### Enviar pedido de acesso
+
+POST /api/acesso/pedidos (público)
+Usado em: `entrar.html`, depois do juramento
+
+Envia: `{ "nome_rp": "...", "discord": "...", "senha": "...", "exercito": "targaryen" | "mantos_dourados", "juramento": true }`
+Regras: nome de 2 a 60 letras; Discord de 2 a 40; senha de 10 a 128; juramento precisa ser `true`
+Sucesso 201: `{ "id": 4, "status": "pendente", "nome_rp": "...", "exercito": "targaryen" }`
+Erro 422: `campos` com `nome_rp`, `discord`, `senha`, `exercito` ou `juramento`
+Erro 409: nome ou Discord já em pedido pendente, ou recusa ainda dentro das 24 horas
+Outros: 429 (8 por endereço a cada 15 minutos)
+
+O pedido pendente não cria membro, não abre sessão e não aparece em Membros. A senha fica só como hash.
 
 ### Listar formulários abertos
 
@@ -168,13 +196,14 @@ Sucesso 200:
   "em_servico": [{ "id": 3, "nome": "Rhaegon", "cargo": "Comandante", "entrada": "..." }],
   "minutos_semana": 8115,
   "respostas_pendentes": 3,
+  "pedidos_pendentes": 1,
   "servico_por_dia": [{ "dia": "2026-12-15T00:00:00-03:00", "minutos": 1290, "membros": 9 }],
   "membros_por_cargo": [{ "cargo": "Líder da Casa", "total": 1 }],
   "membros_por_semana": [{ "ate": "2026-11-02T23:59:59-03:00", "total": 6 }]
 }
 ```
 
-`servico_por_dia` traz os últimos 7 dias, do mais antigo para hoje; cada registro conta no dia em que a pessoa entrou. `membros_por_semana` traz as últimas 8 semanas. `respostas_pendentes` vem `null` para quem não tem `formularios:avaliar`.
+`servico_por_dia` traz os últimos 7 dias, do mais antigo para hoje; cada registro conta no dia em que a pessoa entrou. `membros_por_semana` traz as últimas 8 semanas. `respostas_pendentes` vem `null` para quem não tem `formularios:avaliar`. `pedidos_pendentes` vem `null` para quem não tem `membros:cadastrar`.
 
 ### Ponto
 
@@ -216,6 +245,33 @@ Erro 409: a casa ficaria sem ninguém no primeiro cargo
 DELETE /api/membros/{id} (`membros:remover`)
 Sucesso 204: a pessoa perde o acesso na hora e o ponto aberto é fechado. Ponto e notícias continuam no histórico, e o usuário fica livre para outra pessoa
 Erro 409: não pode remover a si mesmo
+
+GET /api/painel/membros (`membros:cadastrar`)
+Usado em: painel, lista de membros
+Sucesso 200: `{ "itens": [ { Membro, "discord": "...", "origem": "cadastro_admin" | "pedido_acesso" } ] }`
+Discord só aparece aqui, nunca na página pública.
+
+PATCH /api/membros/{id}/exercito (`membros:editar`)
+Envia: `{ "exercito": "targaryen" | "mantos_dourados" | null }`
+Sucesso 200: Membro
+A correção fica registrada. A própria pessoa não troca o exército.
+
+### Pedidos de acesso
+
+GET /api/acesso/pedidos?status=pendente (`membros:cadastrar`)
+`status`: `pendente`, `aprovado` ou `recusado`
+Sucesso 200: `{ "itens": [ { "id": 4, "nome_rp": "...", "discord": "...", "exercito": "targaryen", "status": "pendente", "jurado_em": "...", "analisado_em": null, "motivo_recusa": null, "membro_id": null } ] }`
+Pendentes vêm do mais antigo para o mais novo.
+
+POST /api/acesso/pedidos/{id}/liberar (`membros:cadastrar`)
+Envia: `{ "cargo_id": 6 }` (`cargo_id` pode faltar: aí entra o recruta daquele exército)
+Sucesso 200: Membro. O nome público é o nome no RP; o usuário de login nasce desse nome; a senha é a do pedido; o membro fica no exército escolhido
+Erro 409: pedido já analisado, ou o nome já é de um membro
+
+POST /api/acesso/pedidos/{id}/recusar (`membros:cadastrar`)
+Envia: `{ "motivo": "..." }` (motivo opcional)
+Sucesso 200: o pedido recusado
+Erro 409: pedido já analisado
 
 ### Cargos
 

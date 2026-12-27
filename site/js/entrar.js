@@ -1,7 +1,4 @@
-// Entrada dos membros, em duas etapas: primeiro o usuário, depois a senha e o botão Entrar.
-// A primeira etapa não consulta o servidor: dizer se um usuário existe ajudaria quem tenta invadir.
-// O login de verdade depende do servidor;
-// na demonstração, entra-se escolhendo um cargo para ver o painel dele.
+// Entrada da casa: o nome vinculado abre a senha; o nome novo pede acesso, jura e espera.
 import { api, mensagemDeErro } from './api.js';
 import { h, recado, sessaoAtual, montarLayout } from './comum.js';
 import { acenderFagulhas } from './fagulhas.js';
@@ -12,19 +9,41 @@ sessaoAtual().then((s) => {
   if (s) location.replace('/painel.html');
 });
 
-const form = document.getElementById('login');
-const retorno = document.getElementById('retorno');
+const cena = document.getElementById('cena');
+const quadro = document.getElementById('quadro');
+const titulo = document.getElementById('titulo');
 const instrucao = document.getElementById('instrucao');
+const form = document.getElementById('login');
+const pedido = document.getElementById('pedido');
+const retorno = document.getElementById('retorno');
+const retornoPedido = document.getElementById('retorno-pedido');
+const retornoVoto = document.getElementById('retorno-voto');
 const etapaSenha = document.getElementById('etapa-senha');
 const verSenha = document.getElementById('ver-senha');
 const botao = document.getElementById('avancar');
+const abaixo = document.getElementById('abaixo');
+const resumo = document.getElementById('resumo');
+const juramento = document.getElementById('juramento');
+const espera = document.getElementById('espera');
+const juro = document.getElementById('juro');
+const selo = document.getElementById('selo');
+const assinar = document.getElementById('assinar');
 const fagulhas = acenderFagulhas(document.getElementById('fagulhas'));
+const menosMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// No celular, focar sozinho abriria o teclado por cima da página.
+const rascunho = {
+  nome_rp: '',
+  discord: '',
+  senha: '',
+  exercito: '',
+};
+
+const NOMES = { targaryen: 'Targaryen', mantos_dourados: 'Mantos Dourados' };
+
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) form.usuario.focus();
 
-function avisar(texto, campo) {
-  retorno.replaceChildren(recado(texto, 'erro'));
+function avisar(alvo, texto, campo) {
+  alvo.replaceChildren(recado(texto, 'erro'));
   campo?.setAttribute('aria-invalid', 'true');
   campo?.focus();
 }
@@ -35,21 +54,239 @@ function limparAviso() {
   form.senha.removeAttribute('aria-invalid');
 }
 
+function mostrarSenha(campo, botaoVer, mostrar) {
+  campo.type = mostrar ? 'text' : 'password';
+  botaoVer.textContent = mostrar ? 'Ocultar' : 'Mostrar';
+  botaoVer.setAttribute('aria-pressed', String(mostrar));
+}
+
+verSenha.addEventListener('click', () =>
+  mostrarSenha(form.senha, verSenha, form.senha.type === 'password'),
+);
+for (const b of document.querySelectorAll('.ver-segredo')) {
+  b.addEventListener('click', () => {
+    const campo = document.getElementById(b.dataset.alvo);
+    mostrarSenha(campo, b, campo.type === 'password');
+  });
+}
+
+function esconderTudo() {
+  quadro.hidden = true;
+  abaixo.hidden = true;
+  resumo.hidden = true;
+  juramento.hidden = true;
+  espera.hidden = true;
+  cena.classList.remove('login--pergaminho');
+}
+
+function mostrarQuadro() {
+  esconderTudo();
+  quadro.hidden = false;
+}
+
+function elo(texto, acao) {
+  return h('button', { class: 'login__elo', type: 'button', onclick: acao }, texto);
+}
+
+function mostrarAbaixo(...filhos) {
+  abaixo.replaceChildren(...filhos.filter(Boolean));
+  abaixo.hidden = false;
+}
+
 function abrirSenha() {
   etapaSenha.hidden = false;
+  form.senha.required = true;
   botao.textContent = 'Entrar';
   instrucao.textContent = 'Agora a sua senha.';
+  abaixo.hidden = true;
   form.senha.focus({ preventScroll: true });
   const caixa = etapaSenha.getBoundingClientRect();
   for (const lado of [0, 1]) fagulhas.rajada(caixa.left + caixa.width * lado, caixa.top, 36);
 }
 
-function mostrarSenha(mostrar) {
-  form.senha.type = mostrar ? 'text' : 'password';
-  verSenha.textContent = mostrar ? 'Ocultar' : 'Mostrar';
-  verSenha.setAttribute('aria-pressed', String(mostrar));
+function voltarEntrada() {
+  mostrarQuadro();
+  form.hidden = false;
+  pedido.hidden = true;
+  document.getElementById('voltar-pedido').hidden = true;
+  titulo.textContent = 'Entrar';
+  instrucao.textContent = 'Diga o nome pelo qual você é da casa.';
+  etapaSenha.hidden = true;
+  form.senha.required = false;
+  form.senha.value = '';
+  botao.textContent = 'Continuar';
+  botao.disabled = false;
+  limparAviso();
+  abaixo.hidden = true;
+  form.usuario.focus();
 }
-verSenha.addEventListener('click', () => mostrarSenha(form.senha.type === 'password'));
+
+function abrirPedido() {
+  mostrarQuadro();
+  form.hidden = true;
+  pedido.hidden = false;
+  document.getElementById('voltar-pedido').hidden = false;
+  titulo.textContent = 'Pedir acesso';
+  instrucao.textContent = 'Preencha seus dados para se apresentar à casa.';
+  if (!pedido.nome_rp.value) pedido.nome_rp.value = form.usuario.value.trim();
+  pedido.nome_rp.focus();
+}
+
+function textoDoJuramento(nome, exercito) {
+  if (exercito === 'mantos_dourados') {
+    return [
+      `Eu, ${nome}, apresento-me diante da Casa Targaryen.`,
+      'Juro lealdade à casa e à ordem dos Mantos Dourados.',
+      'Guardarei o que me for confiado, cumprirei a vigília e obedecerei ao comando.',
+      'Não usarei o manto para proveito próprio, nem deixarei a guarda cair por descuido.',
+      'Enquanto o manto dourado estiver sobre mim, a casa terá em mim um escudo.',
+      'Assino este juramento por vontade própria.',
+    ];
+  }
+  return [
+    `Eu, ${nome}, apresento-me diante da Casa Targaryen.`,
+    'Juro, por Fogo e Sangue, lealdade à casa, ao seu sangue e ao seu comando.',
+    'Servirei no Exército Targaryen com disciplina, honra e silêncio quando a casa pedir.',
+    'Não levantarei aço contra os meus, nem entregarei o nome da casa à vergonha.',
+    'Enquanto eu vestir estas cores, o dragão fala por mim e eu respondo por ele.',
+    'Assino este juramento por vontade própria.',
+  ];
+}
+
+function preencherJuramento() {
+  const pergaminho = document.getElementById('pergaminho-voto');
+  pergaminho.dataset.exercito = rascunho.exercito;
+  document.getElementById('voto-casa').textContent =
+    rascunho.exercito === 'mantos_dourados' ? 'Mantos Dourados' : 'Casa Targaryen';
+  document
+    .getElementById('voto-texto')
+    .replaceChildren(
+      ...textoDoJuramento(rascunho.nome_rp, rascunho.exercito).map((p) => h('p', {}, p)),
+    );
+}
+
+function abrirResumo() {
+  esconderTudo();
+  document
+    .getElementById('resumo-lista')
+    .replaceChildren(
+      h('div', {}, h('dt', {}, 'Nome no RP'), h('dd', {}, rascunho.nome_rp)),
+      h('div', {}, h('dt', {}, 'Nome do Discord'), h('dd', {}, rascunho.discord)),
+      h('div', {}, h('dt', {}, 'Exército'), h('dd', {}, NOMES[rascunho.exercito])),
+    );
+  resumo.hidden = false;
+}
+
+function abrirJuramento() {
+  esconderTudo();
+  cena.classList.add('login--pergaminho');
+  preencherJuramento();
+  juramento.hidden = false;
+  const folha = document.getElementById('pergaminho-voto');
+  folha.classList.remove('pergaminho--abre', 'pergaminho--fecha');
+  if (!menosMovimento) {
+    folha.classList.add('pergaminho--abre');
+  }
+  juro.focus();
+}
+
+function mostrarEspera(dados) {
+  esconderTudo();
+  cena.classList.add('login--pergaminho');
+  document.getElementById('espera-texto').textContent =
+    `Seu juramento foi recebido. A casa vai analisar o pedido de ${dados.nome_rp} para o exército ${NOMES[dados.exercito]}. Quando o administrador liberar o acesso, volte a esta página, digite o seu nome e entre com a senha que você criou.`;
+  document.getElementById('espera-discord').textContent = dados.discord
+    ? `Discord informado: ${dados.discord}`
+    : '';
+  espera.hidden = false;
+  const folha = document.getElementById('pergaminho-espera');
+  folha.classList.remove('pergaminho--abre');
+  if (!menosMovimento) folha.classList.add('pergaminho--abre');
+}
+
+function marcarErro(id, texto) {
+  const campo = document.getElementById(id);
+  const erro = document.getElementById(`${id}-erro`);
+  if (campo) campo.setAttribute('aria-invalid', 'true');
+  if (erro) erro.textContent = texto;
+  return campo;
+}
+
+function limparPedido() {
+  retornoPedido.replaceChildren();
+  for (const el of pedido.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
+  for (const el of pedido.querySelectorAll('.erro')) el.replaceChildren();
+}
+
+function validarPedido() {
+  limparPedido();
+  const nome = pedido.nome_rp.value.trim();
+  const discord = pedido.discord.value.trim();
+  const senha = pedido.senha_nova.value;
+  const confirma = pedido.senha_confirma.value;
+  const exercito = pedido.exercito.value;
+  let primeiro = null;
+  const falhou = (id, texto) => {
+    primeiro ||= marcarErro(id, texto);
+  };
+  if (!nome) falhou('nome-rp', 'Preencha este campo.');
+  else if (nome.length < 2) falhou('nome-rp', 'O nome no RP precisa ter pelo menos 2 letras.');
+  if (!discord) falhou('discord', 'Escreva o seu nome no Discord.');
+  if (!senha) falhou('senha-nova', 'Preencha este campo.');
+  else if (senha.length < 10) falhou('senha-nova', 'A senha precisa ter pelo menos 10 caracteres.');
+  if (!confirma) falhou('senha-confirma', 'Preencha este campo.');
+  else if (senha !== confirma) falhou('senha-confirma', 'As senhas não conferem.');
+  if (!exercito) {
+    document.getElementById('exercito-erro').textContent = 'Escolha o seu exército.';
+    primeiro ||= pedido.querySelector('input[name="exercito"]');
+  }
+  if (primeiro) {
+    primeiro.focus?.();
+    return false;
+  }
+  rascunho.nome_rp = nome;
+  rascunho.discord = discord;
+  rascunho.senha = senha;
+  rascunho.exercito = exercito;
+  return true;
+}
+
+async function consultarNome(nome) {
+  return api('/api/acesso/consultar', { metodo: 'POST', corpo: { nome } });
+}
+
+function tratarConsulta(consulta) {
+  if (consulta.situacao === 'membro') return abrirSenha();
+  if (consulta.situacao === 'desconhecido') {
+    mostrarAbaixo(
+      elo('Deseja obter acesso?', abrirPedido),
+      h(
+        'p',
+        { class: 'secundario pequeno' },
+        'Seu nome ainda não está na casa. Peça acesso para jurar lealdade e aguardar a liberação.',
+      ),
+    );
+    return;
+  }
+  if (consulta.situacao === 'pendente') {
+    mostrarAbaixo(
+      h('p', {}, 'Seu pedido já foi enviado. Aguardando liberação..'),
+      elo('Ver o estado do pedido', () =>
+        mostrarEspera({
+          nome_rp: consulta.nome_rp || form.usuario.value.trim(),
+          exercito: consulta.exercito || 'targaryen',
+          discord: '',
+        }),
+      ),
+    );
+    return;
+  }
+  mostrarAbaixo(
+    h('p', {}, 'Este pedido não foi aceito pela casa.'),
+    consulta.motivo ? h('p', { class: 'secundario' }, consulta.motivo) : null,
+    consulta.pode_pedir ? elo('Deseja obter acesso?', abrirPedido) : null,
+  );
+}
 
 form.addEventListener('submit', async (evento) => {
   evento.preventDefault();
@@ -57,15 +294,35 @@ form.addEventListener('submit', async (evento) => {
   limparAviso();
   const usuario = form.usuario.value.trim(),
     senha = form.senha.value;
-  if (!usuario) return avisar('Escreva o seu usuário.', form.usuario);
-  if (etapaSenha.hidden) return abrirSenha();
-  if (!senha) return avisar('Escreva a sua senha.', form.senha);
+  if (!usuario) return avisar(retorno, 'Escreva o nome pelo qual você é da casa.', form.usuario);
+  if (etapaSenha.hidden) {
+    if (config.demonstracao) {
+      try {
+        tratarConsulta(await consultarNome(usuario));
+      } catch (falha) {
+        avisar(retorno, mensagemDeErro(falha));
+      }
+      return;
+    }
+    botao.disabled = true;
+    botao.textContent = 'Consultando…';
+    try {
+      tratarConsulta(await consultarNome(usuario));
+    } catch (falha) {
+      avisar(retorno, mensagemDeErro(falha), form.usuario);
+    } finally {
+      botao.disabled = false;
+      if (etapaSenha.hidden) botao.textContent = 'Continuar';
+    }
+    return;
+  }
+  if (!senha) return avisar(retorno, 'Escreva a sua senha.', form.senha);
   if (config.demonstracao) {
-    avisar('O login ainda não foi ligado ao servidor. Use a demonstração logo abaixo.');
+    avisar(retorno, 'O login ainda não foi ligado ao servidor. Use a demonstração logo abaixo.');
     document.querySelector('.demo-caixa')?.setAttribute('open', '');
     return;
   }
-  mostrarSenha(false);
+  mostrarSenha(form.senha, verSenha, false);
   botao.disabled = true;
   botao.textContent = 'Entrando…';
   try {
@@ -74,8 +331,61 @@ form.addEventListener('submit', async (evento) => {
   } catch (falha) {
     botao.disabled = false;
     botao.textContent = 'Entrar';
-    if (falha.status === 401) avisar('Usuário ou senha não conferem.', form.senha);
-    else avisar(mensagemDeErro(falha));
+    if (falha.status === 401) avisar(retorno, 'Usuário ou senha não conferem.', form.senha);
+    else avisar(retorno, mensagemDeErro(falha));
+  }
+});
+
+pedido.addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  if (validarPedido()) abrirResumo();
+});
+
+document.getElementById('abrir-juramento').addEventListener('click', abrirJuramento);
+document.getElementById('corrigir').addEventListener('click', abrirPedido);
+document.getElementById('voltar-espera').addEventListener('click', voltarEntrada);
+document.getElementById('voltar-entrada').addEventListener('click', voltarEntrada);
+
+juro.addEventListener('change', () => {
+  assinar.disabled = !juro.checked;
+  selo.hidden = !juro.checked;
+});
+
+assinar.addEventListener('click', async () => {
+  if (!juro.checked || assinar.disabled) return;
+  retornoVoto.replaceChildren();
+  assinar.disabled = true;
+  assinar.textContent = 'Selando o juramento…';
+  const voto = document.getElementById('pergaminho-voto');
+  if (!menosMovimento) {
+    voto.classList.remove('pergaminho--abre');
+    voto.classList.add('pergaminho--fecha');
+    await new Promise((ok) => setTimeout(ok, 900));
+  }
+  try {
+    const criado = await api('/api/acesso/pedidos', {
+      metodo: 'POST',
+      corpo: {
+        nome_rp: rascunho.nome_rp,
+        discord: rascunho.discord,
+        senha: rascunho.senha,
+        exercito: rascunho.exercito,
+        juramento: true,
+      },
+    });
+    rascunho.senha = '';
+    mostrarEspera({ ...criado, discord: rascunho.discord });
+  } catch (falha) {
+    voto.classList.remove('pergaminho--fecha');
+    if (!menosMovimento) voto.classList.add('pergaminho--abre');
+    juramento.hidden = false;
+    cena.classList.add('login--pergaminho');
+    assinar.disabled = !juro.checked;
+    assinar.textContent = 'Assinar o juramento';
+    const campos = falha.campos || {};
+    const texto =
+      campos.nome_rp || campos.discord || campos.senha || campos.exercito || mensagemDeErro(falha);
+    avisar(retornoVoto, texto);
   }
 });
 

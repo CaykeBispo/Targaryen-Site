@@ -28,6 +28,7 @@ def test_entrar_devolve_o_formato_do_contrato(visitante, cadastrar):
             "nome": "Ana",
             "cargo": {"id": 2, "nome": "Cargo 2", "ordem": 2},
             "em_servico": False,
+            "exercito": None,
         },
         "escopos": ["ponto:bater", "noticias:publicar"],
         "trocar_senha": False,

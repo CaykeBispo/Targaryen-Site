@@ -84,6 +84,7 @@ class MembroPublico(BaseModel):
     cargo: CargoResumido
     desde: datetime
     em_servico: bool
+    exercito: str | None = None
 
 
 class SessaoAberta(BaseModel):

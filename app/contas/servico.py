@@ -5,7 +5,7 @@ import secrets
 from datetime import timedelta
 
 from pwdlib import PasswordHash
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -25,10 +25,24 @@ def _resumo(codigo: str) -> str:
     return hashlib.sha256(codigo.encode()).hexdigest()
 
 
-def conferir_login(banco: Session, usuario: str, senha: str) -> Membro:
+def buscar_membro_ativo(banco: Session, nome: str) -> Membro | None:
+    """Acha o membro pelo usuário de login ou pelo nome na casa, sem diferenciar maiúsculas."""
+    chave = nome.strip().lower()
+    if not chave:
+        return None
     membro = banco.scalar(
-        select(Membro).where(Membro.usuario == usuario, Membro.desligado_em.is_(None))
+        select(Membro).where(Membro.usuario == chave, Membro.desligado_em.is_(None))
     )
+    if membro:
+        return membro
+    iguais = banco.scalars(
+        select(Membro).where(func.lower(Membro.nome) == chave, Membro.desligado_em.is_(None))
+    ).all()
+    return iguais[0] if len(iguais) == 1 else None
+
+
+def conferir_login(banco: Session, usuario: str, senha: str) -> Membro:
+    membro = buscar_membro_ativo(banco, usuario)
     certa = senhas.verify(senha, membro.senha_hash if membro else _HASH_FALSO)
     if not membro or not certa:
         raise ErroApp(401, "LOGIN_INVALIDO", "Usuário ou senha não conferem.")

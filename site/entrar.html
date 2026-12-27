@@ -32,64 +32,217 @@
     <header id="topo"></header>
 
     <main id="conteudo">
-      <div class="login">
+      <div class="login" id="cena">
         <div class="login__fundo" aria-hidden="true">
           <span class="login__calor"></span>
           <span class="login__calor login__calor--2"></span>
           <canvas id="fagulhas"></canvas>
         </div>
 
-        <div class="login__quadro">
-          <img class="login__brasao" src="/img/logo-192.png" alt="" width="96" height="96" />
-          <h1>Entrar</h1>
-          <p class="secundario" id="instrucao">Diga quem é você para abrir o painel da casa.</p>
+        <div class="login__palco">
+          <div class="login__quadro" id="quadro">
+            <img class="login__brasao" src="/img/logo-192.png" alt="" width="96" height="96" />
+            <h1 id="titulo">Entrar</h1>
+            <p class="secundario" id="instrucao">Diga o nome pelo qual você é da casa.</p>
 
-          <form id="login" novalidate>
-            <div class="campo">
-              <label for="usuario">Usuário</label>
-              <input
-                type="text"
-                id="usuario"
-                name="usuario"
-                autocomplete="username"
-                autocapitalize="none"
-                spellcheck="false"
-                aria-describedby="retorno"
-                required
-              />
-            </div>
+            <form id="login" novalidate>
+              <div class="campo">
+                <label for="usuario">Nome na casa</label>
+                <input
+                  type="text"
+                  id="usuario"
+                  name="usuario"
+                  autocomplete="username"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  maxlength="60"
+                  placeholder="Digite o nome pelo qual você é da casa"
+                  aria-describedby="retorno"
+                  required
+                />
+              </div>
 
-            <div class="login__senha" id="etapa-senha" hidden>
-              <div>
-                <img class="login__rachadura" src="/img/rachadura.svg" alt="" />
-                <div class="campo">
-                  <label for="senha">Senha</label>
-                  <div class="login__segredo">
-                    <input
-                      type="password"
-                      id="senha"
-                      name="senha"
-                      autocomplete="current-password"
-                      aria-describedby="retorno"
-                      required
-                    />
-                    <button
-                      type="button"
-                      id="ver-senha"
-                      aria-pressed="false"
-                      aria-label="Mostrar senha"
-                    >
-                      Mostrar
-                    </button>
+              <div class="login__senha" id="etapa-senha" hidden>
+                <div>
+                  <img class="login__rachadura" src="/img/rachadura.svg" alt="" />
+                  <div class="campo">
+                    <label for="senha">Senha</label>
+                    <div class="login__segredo">
+                      <input
+                        type="password"
+                        id="senha"
+                        name="senha"
+                        autocomplete="current-password"
+                        maxlength="128"
+                        aria-describedby="retorno"
+                      />
+                      <button
+                        type="button"
+                        id="ver-senha"
+                        aria-pressed="false"
+                        aria-label="Mostrar senha"
+                      >
+                        Mostrar
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div id="retorno" aria-live="polite"></div>
-            <button class="botao" type="submit" id="avancar">Continuar</button>
-          </form>
-          <div id="demo"></div>
+              <div id="retorno" aria-live="polite"></div>
+              <button class="botao" type="submit" id="avancar">Continuar</button>
+            </form>
+
+            <form id="pedido" hidden novalidate>
+              <div class="campo">
+                <label for="nome-rp">Nome no RP</label>
+                <input
+                  type="text"
+                  id="nome-rp"
+                  name="nome_rp"
+                  maxlength="60"
+                  placeholder="Como você é chamado no RP"
+                  autocomplete="nickname"
+                  required
+                />
+                <p class="erro" id="nome-rp-erro"></p>
+              </div>
+              <div class="campo">
+                <label for="discord">Nome do Discord</label>
+                <input
+                  type="text"
+                  id="discord"
+                  name="discord"
+                  maxlength="40"
+                  placeholder="seuusuario ou seuusuario#0000"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  required
+                />
+                <p class="erro" id="discord-erro"></p>
+              </div>
+              <div class="campo">
+                <label for="senha-nova">Senha</label>
+                <div class="login__segredo">
+                  <input
+                    type="password"
+                    id="senha-nova"
+                    name="senha_nova"
+                    maxlength="128"
+                    autocomplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="ver-segredo"
+                    data-alvo="senha-nova"
+                    aria-pressed="false"
+                    aria-label="Mostrar senha"
+                  >
+                    Mostrar
+                  </button>
+                </div>
+                <p class="erro" id="senha-nova-erro"></p>
+              </div>
+              <div class="campo">
+                <label for="senha-confirma">Confirme a senha</label>
+                <div class="login__segredo">
+                  <input
+                    type="password"
+                    id="senha-confirma"
+                    name="senha_confirma"
+                    maxlength="128"
+                    autocomplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="ver-segredo"
+                    data-alvo="senha-confirma"
+                    aria-pressed="false"
+                    aria-label="Mostrar confirmação da senha"
+                  >
+                    Mostrar
+                  </button>
+                </div>
+                <p class="erro" id="senha-confirma-erro"></p>
+              </div>
+
+              <fieldset class="exercitos">
+                <legend>Qual seu exército?</legend>
+                <div class="exercitos__opcoes">
+                  <label class="exercito exercito--targaryen">
+                    <input type="radio" name="exercito" value="targaryen" />
+                    <img src="/img/logo-96.png" alt="" width="48" height="48" />
+                    <span>Targaryen</span>
+                  </label>
+                  <label class="exercito exercito--mantos">
+                    <input type="radio" name="exercito" value="mantos_dourados" />
+                    <span class="exercito__manto" aria-hidden="true"></span>
+                    <span>Mantos Dourados</span>
+                  </label>
+                </div>
+                <p class="erro" id="exercito-erro"></p>
+              </fieldset>
+
+              <div id="retorno-pedido" aria-live="polite"></div>
+              <button class="botao" type="submit" id="ao-juramento">
+                Continuar para o juramento
+              </button>
+            </form>
+            <p class="login__voltar" id="voltar-pedido" hidden>
+              <button class="login__elo" type="button" id="voltar-entrada">Voltar à entrada</button>
+            </p>
+            <div id="demo"></div>
+          </div>
+
+          <div class="login__abaixo" id="abaixo" hidden></div>
+
+          <section class="resumo" id="resumo" hidden>
+            <h2>Confira os seus dados</h2>
+            <dl id="resumo-lista"></dl>
+            <button class="botao" type="button" id="abrir-juramento">
+              Continuar para o juramento
+            </button>
+            <button class="login__elo" type="button" id="corrigir">Corrigir dados</button>
+          </section>
+
+          <section class="juramento" id="juramento" hidden>
+            <article class="pergaminho" id="pergaminho-voto" data-exercito="">
+              <div class="pergaminho__rolo pergaminho__rolo--cima" aria-hidden="true"></div>
+              <div class="pergaminho__folha">
+                <h2>Juramento de Lealdade</h2>
+                <p class="pergaminho__casa" id="voto-casa"></p>
+                <div class="pergaminho__texto" id="voto-texto"></div>
+                <div class="pergaminho__selo" id="selo" hidden>
+                  <img src="/img/logo-96.png" alt="" width="56" height="56" />
+                </div>
+              </div>
+              <div class="pergaminho__rolo pergaminho__rolo--baixo" aria-hidden="true"></div>
+            </article>
+            <div class="juramento__lado">
+              <label class="juramento__voto">
+                <input type="checkbox" id="juro" />
+                <span>Juro lealdade à casa.</span>
+              </label>
+              <div id="retorno-voto" aria-live="polite"></div>
+              <button class="botao" type="button" id="assinar" disabled>Assinar o juramento</button>
+            </div>
+          </section>
+
+          <section class="juramento" id="espera" hidden>
+            <article class="pergaminho pergaminho--espera" id="pergaminho-espera">
+              <div class="pergaminho__rolo pergaminho__rolo--cima" aria-hidden="true"></div>
+              <div class="pergaminho__folha">
+                <h2>Aguardando liberação..</h2>
+                <p class="pergaminho__texto" id="espera-texto"></p>
+                <p class="pergaminho__discord" id="espera-discord"></p>
+              </div>
+              <div class="pergaminho__rolo pergaminho__rolo--baixo" aria-hidden="true"></div>
+            </article>
+            <button class="botao" type="button" id="voltar-espera">Voltar à entrada</button>
+          </section>
         </div>
       </div>
     </main>

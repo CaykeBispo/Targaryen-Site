@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Request
 
+from app.acesso.rotas import rotas as rotas_acesso
 from app.config import PASTA_SITE, config
 from app.contas.rotas import rotas as rotas_contas
 from app.erros import ErroApp, registrar_erros
@@ -69,6 +70,7 @@ def saude() -> dict[str, str]:
 
 for rotas in (
     rotas_contas,
+    rotas_acesso,
     rotas_membros,
     rotas_ponto,
     rotas_formularios,

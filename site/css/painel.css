@@ -626,6 +626,19 @@ body.painel {
 }
 
 /* ---------- Formulários recebidos ---------- */
+.ficha {
+  display: grid;
+  gap: var(--e2);
+  margin: 0;
+}
+.ficha dt {
+  color: var(--prata-baixa);
+  font-size: 1rem;
+}
+.ficha dd {
+  margin: 0;
+}
+
 .resposta {
   display: grid;
   gap: var(--e2);

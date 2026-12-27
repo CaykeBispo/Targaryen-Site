@@ -47,6 +47,13 @@ export const tiposDePergunta = [
 
 export const privacidade = 'Suas respostas são usadas só para a casa avaliar o pedido.';
 
+export const exercitos = {
+  targaryen: 'Targaryen',
+  mantos_dourados: 'Mantos Dourados',
+};
+
+export const nomeDoExercito = (id) => exercitos[id] || 'Ainda sem exército';
+
 // Permissões (escopos) que um cargo pode ter. O servidor devolve só os códigos;
 // os nomes para a tela ficam aqui.
 export const escopos = [
