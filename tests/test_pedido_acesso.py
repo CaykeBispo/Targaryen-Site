@@ -44,7 +44,7 @@ def test_consultar_reconhece_membro_pelo_nome_e_pelo_usuario(entrar_como, visita
 
 
 def test_pedido_fica_pendente_e_nao_vira_membro(visitante, banco, cadastrar):
-    cadastrar("ana", escopos=["membros:cadastrar", "cargos:gerenciar"])
+    cadastrar("ana", escopos=["pedidos:ver", "pedidos:liberar"])
     r = pedir(visitante)
     assert r.status_code == 201
     assert r.json()["status"] == "pendente"
@@ -68,7 +68,10 @@ def test_pedido_recusa_nome_e_discord_repetidos(visitante, cadastrar):
 
 
 def test_liberar_cria_membro_com_a_senha_do_pedido(entrar_como, visitante):
-    admin = entrar_como("ana", escopos=["membros:cadastrar", "membros:editar", "cargos:gerenciar"])
+    admin = entrar_como(
+        "ana",
+        escopos=["pedidos:ver", "pedidos:liberar", "membros:ver", "membros:editar_grupo"],
+    )
     pedido = pedir(visitante, exercito="mantos_dourados").json()
     lista = admin.get("/api/acesso/pedidos").json()["itens"]
     assert lista[0]["discord"] == "aemon.targ"
@@ -91,7 +94,7 @@ def test_liberar_cria_membro_com_a_senha_do_pedido(entrar_como, visitante):
 
 
 def test_recusar_mostra_motivo_e_segura_novo_pedido(entrar_como, visitante, banco):
-    admin = entrar_como("ana", escopos=["membros:cadastrar"])
+    admin = entrar_como("ana", escopos=["pedidos:recusar"])
     pedido = pedir(visitante).json()
     r = admin.post(
         f"/api/acesso/pedidos/{pedido['id']}/recusar",
@@ -110,7 +113,7 @@ def test_recusar_mostra_motivo_e_segura_novo_pedido(entrar_como, visitante, banc
 
 
 def test_login_antigo_continua_e_exercito_pode_ser_definido(entrar_como):
-    ana = entrar_como("ana", escopos=["membros:editar"])
+    ana = entrar_como("ana", escopos=["membros:editar_grupo"])
     assert ana.get("/api/sessao").json()["membro"]["exercito"] is None
     r = ana.patch("/api/membros/1/exercito", json={"exercito": "targaryen"})
     assert r.status_code == 200
@@ -119,7 +122,7 @@ def test_login_antigo_continua_e_exercito_pode_ser_definido(entrar_como):
 
 
 def test_pedido_pendente_aparece_na_visao_geral(entrar_como, visitante):
-    admin = entrar_como("ana", escopos=["membros:cadastrar"])
+    admin = entrar_como("ana", escopos=["pedidos:ver"])
     pedir(visitante)
     assert admin.get("/api/painel/resumo").json()["pedidos_pendentes"] == 1
 
@@ -129,7 +132,7 @@ def test_pedido_pendente_aparece_na_visao_geral(entrar_como, visitante):
     [("mantos_brancos", "Recruta dos Mantos Brancos"), ("nobres", "Nobre")],
 )
 def test_cada_grupo_entra_com_o_cargo_proprio(entrar_como, visitante, grupo, cargo):
-    admin = entrar_como("ana", escopos=["membros:cadastrar", "cargos:gerenciar"])
+    admin = entrar_como("ana", escopos=["pedidos:liberar"])
     pedido = pedir(visitante, exercito=grupo).json()
     r = admin.post(f"/api/acesso/pedidos/{pedido['id']}/liberar", json={})
     assert r.status_code == 200, r.text

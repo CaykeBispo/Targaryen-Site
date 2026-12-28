@@ -61,11 +61,26 @@ def conferir_escopo(membro: Membro, escopo: str) -> None:
         raise ErroApp(403, "SEM_PERMISSAO", "Seu cargo não tem permissão para isso.")
 
 
+def conferir_algum(membro: Membro, *escopos: str) -> None:
+    if not any(escopo in membro.cargo.escopos for escopo in escopos):
+        raise ErroApp(403, "SEM_PERMISSAO", "Seu cargo não tem permissão para isso.")
+
+
 def com_escopo(escopo: str):
-    """Uso: `membro: Annotated[Membro, Depends(com_escopo("noticias:publicar"))]`."""
+    """Uso: `membro: Annotated[Membro, Depends(com_escopo("noticias:criar"))]`."""
 
     def conferir(membro: MembroDep) -> Membro:
         conferir_escopo(membro, escopo)
+        return membro
+
+    return Depends(conferir)
+
+
+def com_algum(*escopos: str):
+    """Aceita quem tiver pelo menos um dos papéis pedidos."""
+
+    def conferir(membro: MembroDep) -> Membro:
+        conferir_algum(membro, *escopos)
         return membro
 
     return Depends(conferir)

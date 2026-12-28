@@ -1,7 +1,7 @@
 import pytest
 from sqlalchemy import select, text, update
 
-from app.contas.modelos import Cargo, Membro
+from app.contas.modelos import ESCOPOS, Cargo, Membro
 from app.estrategias.modelos import Estrategia
 
 CRIA = ["ponto:bater", "estrategias:criar"]
@@ -228,6 +228,6 @@ def test_migracao_da_a_permissao_nova_ao_primeiro_cargo(tabelas):
     with motor.begin() as c:
         cargos = c.execute(text("SELECT nome, escopos FROM cargo ORDER BY ordem")).all()
     assert [tuple(x) for x in cargos] == [
-        ("Líder", ["cargos:gerenciar", "estrategias:criar"]),
+        ("Líder", list(ESCOPOS)),
         ("Soldado", ["ponto:bater"]),
     ]

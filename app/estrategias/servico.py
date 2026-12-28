@@ -14,6 +14,7 @@ from app.estrategias.esquemas import EstrategiaCorrigida, EstrategiaRecebida
 from app.estrategias.modelos import Estrategia
 
 ESCOPO = "estrategias:criar"
+MODERAR = "estrategias:moderar"
 MAXIMO_NA_LISTA = 200
 
 
@@ -22,19 +23,23 @@ def _manda_no_autor(eu: Membro, autor: Membro) -> bool:
 
 
 def pode_editar(eu: Membro, estrategia: Estrategia) -> bool:
-    if ESCOPO not in eu.cargo.escopos:
-        return False
     if estrategia.autor_id == eu.id:
+        return ESCOPO in eu.cargo.escopos
+    if not estrategia.publico:
+        return False
+    if MODERAR in eu.cargo.escopos:
         return True
-    return bool(estrategia.publico) and _manda_no_autor(eu, estrategia.membro)
+    return ESCOPO in eu.cargo.escopos and _manda_no_autor(eu, estrategia.membro)
 
 
 def _visivel_para(eu: Membro) -> ColumnElement[bool]:
     condicoes = [Estrategia.autor_id == eu.id, Estrategia.publico.contains(["todos"])]
     if eu.exercito:
         condicoes.append(Estrategia.publico.contains([eu.exercito]))
-    if ESCOPO in eu.cargo.escopos:
-        publicada = Estrategia.publico != []
+    publicada = Estrategia.publico != []
+    if MODERAR in eu.cargo.escopos:
+        condicoes.append(publicada)
+    elif ESCOPO in eu.cargo.escopos:
         if eu.cargo.ordem == 1:
             condicoes.append(publicada)
         else:

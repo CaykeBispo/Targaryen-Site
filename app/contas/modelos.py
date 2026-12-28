@@ -9,17 +9,43 @@ from app.banco import Base, CriadoEm, Id
 from app.ponto.modelos import Ponto
 
 # Mesma lista do CONTRATO-API.md. Escopo novo pede migração, porque o banco confere.
+# Cada código é um papel estreito: o cargo junta só o que aquela função precisa.
 ESCOPOS = (
     "ponto:bater",
     "ponto:ver_todos",
+    "ponto:encerrar",
+    "ponto:corrigir",
+    "ponto:relatorio",
+    "membros:ver",
     "membros:cadastrar",
-    "membros:editar",
+    "membros:editar_dados",
+    "membros:editar_cargo",
+    "membros:editar_grupo",
+    "membros:resetar_senha",
+    "membros:notas",
     "membros:remover",
-    "cargos:gerenciar",
-    "formularios:gerenciar",
+    "membros:reativar",
+    "sessoes:encerrar",
+    "pedidos:ver",
+    "pedidos:liberar",
+    "pedidos:recusar",
+    "cargos:criar",
+    "cargos:editar",
+    "cargos:permissoes",
+    "cargos:ordenar",
+    "cargos:apagar",
+    "formularios:criar",
+    "formularios:editar",
+    "formularios:publicar",
+    "formularios:apagar",
     "formularios:avaliar",
-    "noticias:publicar",
+    "formularios:exportar",
+    "noticias:criar",
+    "noticias:editar",
+    "noticias:apagar",
     "estrategias:criar",
+    "estrategias:moderar",
+    "auditoria:ver",
 )
 _LISTA_SQL = ", ".join(f"'{e}'" for e in ESCOPOS)
 
@@ -31,7 +57,7 @@ class Cargo(Base):
         CheckConstraint("ordem >= 1", name="ordem_positiva"),
         # Sem isto a casa poderia ficar sem ninguém capaz de mudar permissões.
         CheckConstraint(
-            "ordem <> 1 OR 'cargos:gerenciar' = ANY (escopos)", name="primeiro_gerencia"
+            "ordem <> 1 OR 'cargos:permissoes' = ANY (escopos)", name="primeiro_gerencia"
         ),
         Index("uq_cargo_nome", func.lower(text("nome")), unique=True),
     )
@@ -82,6 +108,8 @@ class Membro(Base):
     discord: Mapped[str | None]
     exercito: Mapped[str | None]
     origem: Mapped[str] = mapped_column(server_default=text("'cadastro_admin'"))
+    # Recado interno da administração. Não sai na lista pública.
+    observacao: Mapped[str | None]
     cargo: Mapped[Cargo] = relationship(lazy="joined", innerjoin=True)
 
 

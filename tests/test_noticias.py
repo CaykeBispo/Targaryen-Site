@@ -3,7 +3,7 @@ import pytest
 
 @pytest.fixture
 def ana(entrar_como):
-    return entrar_como("ana", escopos=["noticias:publicar"])
+    return entrar_como("ana", escopos=["noticias:criar", "noticias:editar", "noticias:apagar"])
 
 
 def noticia(n=1):

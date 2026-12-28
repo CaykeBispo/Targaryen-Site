@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 from fastapi import Depends, FastAPI, Request
 
 from app.acesso.rotas import rotas as rotas_acesso
+from app.auditoria.rotas import rotas as rotas_auditoria
 from app.config import PASTA_SITE, config
 from app.contas.rotas import rotas as rotas_contas
 from app.erros import ErroApp, registrar_erros
@@ -78,6 +79,7 @@ for rotas in (
     rotas_noticias,
     rotas_estrategias,
     rotas_painel,
+    rotas_auditoria,
 ):
     app.include_router(rotas)
 

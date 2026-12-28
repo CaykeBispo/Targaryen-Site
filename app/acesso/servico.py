@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.acesso.modelos import HistoricoExercito, PedidoAcesso
+from app.auditoria.servico import registrar
 from app.banco import agora
 from app.contas.modelos import Cargo, Membro
 from app.contas.servico import buscar_membro_ativo, senhas
@@ -227,6 +228,7 @@ def liberar(banco: Session, eu: Membro, pedido_id: int, cargo_id: int | None) ->
     pedido.analisado_em = agora()
     pedido.analisado_por = eu.id
     pedido.membro_id = membro.id
+    registrar(banco, eu, "pedido.liberar", pedido.nome_rp, cargo.nome)
     try:
         banco.commit()
     except IntegrityError as e:
@@ -242,6 +244,7 @@ def recusar(banco: Session, eu: Membro, pedido_id: int, motivo: str | None) -> P
     pedido.analisado_em = agora()
     pedido.analisado_por = eu.id
     pedido.motivo_recusa = motivo or None
+    registrar(banco, eu, "pedido.recusar", pedido.nome_rp, motivo)
     banco.commit()
     banco.refresh(pedido)
     return pedido
@@ -264,6 +267,7 @@ def mudar_exercito(banco: Session, eu: Membro, membro_id: int, exercito: str | N
         )
     )
     membro.exercito = exercito
+    registrar(banco, eu, "membro.grupo", membro.nome, exercito or "sem grupo")
     banco.commit()
     return membro
 

@@ -67,55 +67,222 @@ export const recrutas = {
 };
 
 // Permissões (escopos) que um cargo pode ter. O servidor devolve só os códigos;
-// os nomes para a tela ficam aqui.
-export const escopos = [
+// os nomes para a tela ficam aqui. Cada item é um papel estreito.
+export const gruposDeEscopos = [
   {
-    id: 'ponto:bater',
-    nome: 'Bater ponto',
-    descricao: 'Entrar e sair de serviço e ver os próprios registros.',
+    id: 'ponto',
+    nome: 'Ponto e serviço',
+    itens: [
+      {
+        id: 'ponto:bater',
+        nome: 'Bater ponto',
+        descricao: 'Entrar e sair de serviço e ver os próprios registros.',
+      },
+      {
+        id: 'ponto:ver_todos',
+        nome: 'Ver o ponto de todos',
+        descricao: 'Consultar os registros de serviço de qualquer membro.',
+      },
+      {
+        id: 'ponto:encerrar',
+        nome: 'Encerrar serviço alheio',
+        descricao: 'Fechar o ponto de quem esqueceu de sair.',
+      },
+      {
+        id: 'ponto:corrigir',
+        nome: 'Corrigir ponto',
+        descricao: 'Ajustar horário de entrada ou saída de um registro.',
+      },
+      {
+        id: 'ponto:relatorio',
+        nome: 'Relatório de serviço',
+        descricao: 'Ver horas por pessoa, cargo e grupo, e exportar.',
+      },
+    ],
   },
   {
-    id: 'ponto:ver_todos',
-    nome: 'Ver o ponto de todos',
-    descricao: 'Consultar os registros de serviço de qualquer membro.',
+    id: 'membros',
+    nome: 'Membros',
+    itens: [
+      {
+        id: 'membros:ver',
+        nome: 'Ver a ficha completa',
+        descricao: 'Consultar Discord, usuário, origem e notas internas.',
+      },
+      {
+        id: 'membros:cadastrar',
+        nome: 'Cadastrar membros',
+        descricao: 'Incluir um membro novo na casa.',
+      },
+      {
+        id: 'membros:editar_dados',
+        nome: 'Corrigir dados',
+        descricao: 'Mudar nome no RP, usuário de login e Discord.',
+      },
+      {
+        id: 'membros:editar_cargo',
+        nome: 'Mudar cargo',
+        descricao: 'Promover ou rebaixar um membro.',
+      },
+      {
+        id: 'membros:editar_grupo',
+        nome: 'Mudar grupo',
+        descricao: 'Corrigir o grupo: Targaryen, Mantos ou Nobres.',
+      },
+      {
+        id: 'membros:resetar_senha',
+        nome: 'Gerar senha nova',
+        descricao: 'Dar senha provisória a quem esqueceu a sua.',
+      },
+      {
+        id: 'membros:notas',
+        nome: 'Notas internas',
+        descricao: 'Escrever observações que só a administração vê.',
+      },
+      {
+        id: 'membros:remover',
+        nome: 'Desligar membros',
+        descricao: 'Tirar alguém da casa. O histórico de ponto continua.',
+      },
+      {
+        id: 'membros:reativar',
+        nome: 'Reativar desligados',
+        descricao: 'Trazer de volta quem já tinha saído da casa.',
+      },
+      {
+        id: 'sessoes:encerrar',
+        nome: 'Encerrar sessões',
+        descricao: 'Derrubar o login de um membro em todos os aparelhos.',
+      },
+    ],
   },
   {
-    id: 'membros:cadastrar',
-    nome: 'Cadastrar membros',
-    descricao: 'Incluir um membro novo e gerar senha para quem esqueceu.',
+    id: 'pedidos',
+    nome: 'Pedidos de acesso',
+    itens: [
+      {
+        id: 'pedidos:ver',
+        nome: 'Ver pedidos',
+        descricao: 'Ler a fila de quem jurou lealdade.',
+      },
+      {
+        id: 'pedidos:liberar',
+        nome: 'Liberar pedidos',
+        descricao: 'Aceitar o pedido e escolher o cargo inicial.',
+      },
+      {
+        id: 'pedidos:recusar',
+        nome: 'Recusar pedidos',
+        descricao: 'Recusar o pedido e, se quiser, deixar um motivo.',
+      },
+    ],
   },
   {
-    id: 'membros:editar',
-    nome: 'Mudar o cargo de membros',
-    descricao: 'Promover, rebaixar e corrigir o cadastro.',
+    id: 'cargos',
+    nome: 'Cargos',
+    itens: [
+      {
+        id: 'cargos:criar',
+        nome: 'Criar cargos',
+        descricao: 'Abrir um cargo novo no fim da hierarquia.',
+      },
+      { id: 'cargos:editar', nome: 'Renomear cargos', descricao: 'Mudar o nome de um cargo.' },
+      {
+        id: 'cargos:permissoes',
+        nome: 'Mudar permissões',
+        descricao: 'Marcar o que cada cargo pode fazer.',
+      },
+      {
+        id: 'cargos:ordenar',
+        nome: 'Ordenar cargos e pessoas',
+        descricao: 'Mudar a hierarquia e a ordem na página Membros.',
+      },
+      {
+        id: 'cargos:apagar',
+        nome: 'Apagar cargos',
+        descricao: 'Remover um cargo vazio abaixo do seu.',
+      },
+    ],
   },
-  { id: 'membros:remover', nome: 'Remover membros', descricao: 'Desligar um membro da casa.' },
   {
-    id: 'cargos:gerenciar',
-    nome: 'Gerenciar cargos e permissões',
-    descricao: 'Criar cargos e decidir o que cada um pode fazer.',
+    id: 'formularios',
+    nome: 'Formulários',
+    itens: [
+      {
+        id: 'formularios:criar',
+        nome: 'Criar formulários',
+        descricao: 'Montar um formulário novo ou duplicar um existente.',
+      },
+      {
+        id: 'formularios:editar',
+        nome: 'Editar formulários',
+        descricao: 'Mudar título, perguntas e textos.',
+      },
+      {
+        id: 'formularios:publicar',
+        nome: 'Abrir e fechar',
+        descricao: 'Colocar o formulário no site ou tirá-lo sem apagar.',
+      },
+      {
+        id: 'formularios:apagar',
+        nome: 'Apagar formulários',
+        descricao: 'Tirar o formulário. As respostas já recebidas ficam.',
+      },
+      {
+        id: 'formularios:avaliar',
+        nome: 'Avaliar respostas',
+        descricao: 'Ler, aprovar e recusar o que chega pelos formulários.',
+      },
+      {
+        id: 'formularios:exportar',
+        nome: 'Exportar respostas',
+        descricao: 'Baixar as respostas recebidas em planilha.',
+      },
+    ],
   },
   {
-    id: 'formularios:gerenciar',
-    nome: 'Montar formulários',
-    descricao: 'Criar formulários, escolher as perguntas e abrir ou fechar cada um.',
+    id: 'noticias',
+    nome: 'Notícias',
+    itens: [
+      { id: 'noticias:criar', nome: 'Publicar notícias', descricao: 'Escrever uma notícia nova.' },
+      {
+        id: 'noticias:editar',
+        nome: 'Corrigir notícias',
+        descricao: 'Mudar título, resumo ou texto.',
+      },
+      { id: 'noticias:apagar', nome: 'Apagar notícias', descricao: 'Tirar uma notícia do site.' },
+    ],
   },
   {
-    id: 'formularios:avaliar',
-    nome: 'Avaliar formulários',
-    descricao: 'Ler, aprovar e recusar o que chega pelos formulários.',
+    id: 'estrategias',
+    nome: 'Estratégias',
+    itens: [
+      {
+        id: 'estrategias:criar',
+        nome: 'Criar estratégias',
+        descricao: 'Montar planos de batalha no mapa e escolher quem pode ver cada um.',
+      },
+      {
+        id: 'estrategias:moderar',
+        nome: 'Moderar estratégias',
+        descricao: 'Ver, corrigir e apagar planos publicados por qualquer membro.',
+      },
+    ],
   },
   {
-    id: 'noticias:publicar',
-    nome: 'Publicar notícias',
-    descricao: 'Escrever, corrigir e apagar notícias da casa.',
-  },
-  {
-    id: 'estrategias:criar',
-    nome: 'Criar estratégias',
-    descricao: 'Montar planos de batalha no mapa e escolher quem pode ver cada um.',
+    id: 'casa',
+    nome: 'Casa',
+    itens: [
+      {
+        id: 'auditoria:ver',
+        nome: 'Ver auditoria',
+        descricao: 'Ler o registro do que a administração fez no painel.',
+      },
+    ],
   },
 ];
+
+export const escopos = gruposDeEscopos.flatMap((g) => g.itens);
 
 // Brasões do rodapé, na ordem em que aparecem.
 export const casasDeWesteros = [

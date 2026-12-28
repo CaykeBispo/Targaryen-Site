@@ -17,7 +17,7 @@ def entrar(navegador, usuario="ana", senha=SENHA, **resto):
 
 
 def test_entrar_devolve_o_formato_do_contrato(visitante, cadastrar):
-    cadastrar("ana", escopos=["ponto:bater", "noticias:publicar"])
+    cadastrar("ana", escopos=["ponto:bater", "noticias:criar"])
     r = entrar(visitante, " ANA ")
     assert r.status_code == 200
     corpo = r.json()
@@ -30,7 +30,7 @@ def test_entrar_devolve_o_formato_do_contrato(visitante, cadastrar):
             "em_servico": False,
             "exercito": None,
         },
-        "escopos": ["ponto:bater", "noticias:publicar"],
+        "escopos": ["ponto:bater", "noticias:criar"],
         "trocar_senha": False,
     }
     cookie = r.headers["set-cookie"]

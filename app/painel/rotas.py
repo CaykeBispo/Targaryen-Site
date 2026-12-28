@@ -54,8 +54,11 @@ class VisaoGeral(BaseModel):
     minutos_semana: int
     respostas_pendentes: int | None
     pedidos_pendentes: int | None
+    sem_grupo: int | None
+    servico_longo: int | None
     servico_por_dia: list[ServicoDoDia]
     membros_por_cargo: list[TotalDoCargo]
+    membros_por_grupo: list[TotalDoCargo]
     membros_por_semana: list[TotalDaSemana]
 
 
@@ -105,8 +108,31 @@ def visao_geral(eu: MembroDep, banco: BancoDep) -> VisaoGeral:
     if "formularios:avaliar" in eu.cargo.escopos:
         pendentes = banco.scalar(select(func.count()).where(Resposta.status == "pendente"))
     pedidos = None
-    if "membros:cadastrar" in eu.cargo.escopos:
+    if "pedidos:ver" in eu.cargo.escopos:
         pedidos = banco.scalar(select(func.count()).where(PedidoAcesso.status == "pendente"))
+    sem_grupo = None
+    if "membros:ver" in eu.cargo.escopos:
+        sem_grupo = banco.scalar(
+            select(func.count()).where(Membro.desligado_em.is_(None), Membro.exercito.is_(None))
+        )
+    servico_longo = None
+    if "ponto:ver_todos" in eu.cargo.escopos or "ponto:encerrar" in eu.cargo.escopos:
+        limite = agora() - timedelta(hours=8)
+        servico_longo = banco.scalar(
+            select(func.count()).where(Ponto.saida.is_(None), Ponto.entrada <= limite)
+        )
+    grupos = banco.execute(
+        select(Membro.exercito, func.count())
+        .where(Membro.desligado_em.is_(None))
+        .group_by(Membro.exercito)
+    ).all()
+    nomes = {
+        "targaryen": "Targaryen",
+        "mantos_dourados": "Mantos Dourados",
+        "mantos_brancos": "Mantos Brancos",
+        "nobres": "Nobres",
+        None: "Ainda sem grupo",
+    }
     return VisaoGeral(
         membros=sum(total for _, total in cargos),
         em_servico=[
@@ -118,7 +144,13 @@ def visao_geral(eu: MembroDep, banco: BancoDep) -> VisaoGeral:
         minutos_semana=sum(d.minutos for d in por_dia),
         respostas_pendentes=pendentes,
         pedidos_pendentes=pedidos,
+        sem_grupo=sem_grupo,
+        servico_longo=servico_longo,
         servico_por_dia=por_dia,
         membros_por_cargo=[TotalDoCargo(cargo=c.nome, total=total) for c, total in cargos],
+        membros_por_grupo=[
+            TotalDoCargo(cargo=nomes.get(grupo, "Ainda sem grupo"), total=total)
+            for grupo, total in grupos
+        ],
         membros_por_semana=_membros_por_semana(banco, hoje),
     )

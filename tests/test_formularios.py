@@ -2,7 +2,13 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-MONTA = ("formularios:gerenciar", "formularios:avaliar")
+MONTA = (
+    "formularios:criar",
+    "formularios:editar",
+    "formularios:publicar",
+    "formularios:apagar",
+    "formularios:avaliar",
+)
 
 
 def pergunta(**mudancas):

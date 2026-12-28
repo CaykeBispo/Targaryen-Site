@@ -10,8 +10,9 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.auditoria.servico import registrar
 from app.banco import agora
-from app.contas.modelos import Cargo, Membro
+from app.contas.modelos import ESCOPOS, Cargo, Membro
 from app.contas.servico import encerrar_sessoes, senhas
 from app.erros import ErroApp, erro_de_campo
 from app.ponto.modelos import Ponto
@@ -47,6 +48,15 @@ def _buscar_membro(banco: Session, membro_id: int) -> Membro:
     )
     if not membro:
         raise ErroApp(404, "NAO_ENCONTRADO", "Esse membro não está mais na casa.")
+    return membro
+
+
+def _buscar_desligado(banco: Session, membro_id: int) -> Membro:
+    membro = banco.scalar(
+        select(Membro).where(Membro.id == membro_id, Membro.desligado_em.is_not(None))
+    )
+    if not membro:
+        raise ErroApp(404, "NAO_ENCONTRADO", "Esse membro não está na lista de desligados.")
     return membro
 
 
@@ -94,6 +104,7 @@ def cadastrar(
         origem="cadastro_admin",
     )
     banco.add(membro)
+    registrar(banco, eu, "membro.cadastrar", nome, cargo.nome)
     try:
         banco.commit()
     except IntegrityError as e:
@@ -117,6 +128,7 @@ def gerar_senha(banco: Session, eu: Membro, membro_id: int) -> tuple[Membro, str
     _travar_hierarquia(banco)
     membro = _buscar_membro(banco, membro_id)
     _exigir_alcance(eu, membro.cargo)
+    registrar(banco, eu, "membro.senha", membro.nome)
     return membro, _aplicar_senha_provisoria(banco, membro)
 
 
@@ -138,8 +150,10 @@ def mudar_cargo(banco: Session, eu: Membro, membro_id: int, cargo_id: int) -> Me
     _exigir_alcance(eu, cargo)
     if cargo.id != membro.cargo_id:
         _manter_um_lider(banco, membro)
+        anterior = membro.cargo.nome
         membro.cargo = cargo
         membro.posicao = None  # a posição valia entre os colegas do cargo antigo
+        registrar(banco, eu, "membro.cargo", membro.nome, f"{anterior} → {cargo.nome}")
     banco.commit()
     return membro
 
@@ -157,6 +171,7 @@ def desligar(banco: Session, eu: Membro, membro_id: int) -> None:
     if aberto:
         aberto.saida = momento
     encerrar_sessoes(banco, membro)
+    registrar(banco, eu, "membro.desligar", membro.nome)
     banco.commit()
 
 
@@ -173,11 +188,13 @@ def listar_cargos(banco: Session) -> list[tuple[Cargo, int]]:
     return banco.execute(select(Cargo, _membros_por_cargo()).order_by(Cargo.ordem)).all()
 
 
-def criar_cargo(banco: Session, nome: str) -> Cargo:
+def criar_cargo(banco: Session, nome: str, eu: Membro | None = None) -> Cargo:
     _travar_hierarquia(banco)
     ultima = banco.scalar(select(func.max(Cargo.ordem)))
     cargo = Cargo(nome=nome, ordem=ultima + 1, escopos=["ponto:bater"])
     banco.add(cargo)
+    if eu:
+        registrar(banco, eu, "cargo.criar", nome)
     try:
         banco.commit()
     except IntegrityError as e:
@@ -195,15 +212,18 @@ def alterar_cargo(
     if escopos is not None:
         if set(escopos) - set(cargo.escopos) - set(eu.cargo.escopos):
             raise ErroApp(403, "SEM_PERMISSAO", "Você só pode dar permissões que o seu cargo tem.")
-        if cargo.ordem == 1 and "cargos:gerenciar" not in escopos:
+        if cargo.ordem == 1 and "cargos:permissoes" not in escopos:
             raise ErroApp(
                 409,
                 "CONFLITO",
-                "O primeiro cargo da casa não pode perder a permissão de gerenciar cargos.",
+                "O primeiro cargo da casa não pode perder a permissão de mudar permissões.",
             )
         cargo.escopos = escopos
+        registrar(banco, eu, "cargo.permissoes", cargo.nome, ", ".join(escopos) or "nenhuma")
     if nome is not None:
+        anterior = cargo.nome
         cargo.nome = nome
+        registrar(banco, eu, "cargo.renomear", anterior, nome)
     try:
         banco.commit()
     except IntegrityError as e:
@@ -299,4 +319,110 @@ def apagar_cargo(banco: Session, eu: Membro, cargo_id: int) -> None:
         delete(Cargo).where(Cargo.id == cargo_id).execution_options(synchronize_session=False)
     )
     _renumerar(banco, restantes)
+    registrar(banco, eu, "cargo.apagar", cargo.nome)
     banco.commit()
+
+
+def mudar_dados(
+    banco: Session,
+    eu: Membro,
+    membro_id: int,
+    nome: str | None,
+    usuario: str | None,
+    discord: str | None,
+    limpar_discord: bool = False,
+) -> Membro:
+    _travar_hierarquia(banco)
+    membro = _buscar_membro(banco, membro_id)
+    _exigir_alcance(eu, membro.cargo)
+    mudancas = []
+    if nome is not None and nome != membro.nome:
+        mudancas.append(f"nome {membro.nome} → {nome}")
+        membro.nome = nome
+    if usuario is not None and usuario != membro.usuario:
+        mudancas.append(f"usuário {membro.usuario} → {usuario}")
+        membro.usuario = usuario
+    if limpar_discord:
+        if membro.discord:
+            mudancas.append("Discord removido")
+        membro.discord = None
+    elif discord is not None and discord != membro.discord:
+        mudancas.append("Discord atualizado")
+        membro.discord = discord
+    if mudancas:
+        registrar(banco, eu, "membro.dados", membro.nome, "; ".join(mudancas))
+    try:
+        banco.commit()
+    except IntegrityError as e:
+        raise erro_de_campo("usuario", "Já existe um membro com esse usuário.") from e
+    return membro
+
+
+def mudar_nota(banco: Session, eu: Membro, membro_id: int, observacao: str | None) -> Membro:
+    membro = _buscar_membro(banco, membro_id)
+    _exigir_alcance(eu, membro.cargo)
+    membro.observacao = observacao or None
+    registrar(banco, eu, "membro.nota", membro.nome)
+    banco.commit()
+    return membro
+
+
+def listar_desligados(banco: Session) -> list[Membro]:
+    return banco.scalars(
+        select(Membro)
+        .where(Membro.desligado_em.is_not(None))
+        .order_by(Membro.desligado_em.desc(), Membro.id.desc())
+    ).all()
+
+
+def reativar(banco: Session, eu: Membro, membro_id: int, cargo_id: int) -> Membro:
+    _travar_hierarquia(banco)
+    membro = _buscar_desligado(banco, membro_id)
+    cargo = _buscar_cargo(banco, cargo_id)
+    _exigir_alcance(eu, cargo)
+    if banco.scalar(
+        select(Membro.id).where(Membro.usuario == membro.usuario, Membro.desligado_em.is_(None))
+    ):
+        raise ErroApp(409, "CONFLITO", "O usuário antigo já está com outra pessoa. Troque antes.")
+    membro.desligado_em = None
+    membro.cargo = cargo
+    membro.posicao = None
+    registrar(banco, eu, "membro.reativar", membro.nome, cargo.nome)
+    try:
+        banco.commit()
+    except IntegrityError as e:
+        raise ErroApp(409, "CONFLITO", "Não deu para reativar este membro agora.") from e
+    return membro
+
+
+def encerrar_sessoes_de(banco: Session, eu: Membro, membro_id: int) -> None:
+    if membro_id == eu.id:
+        raise ErroApp(409, "CONFLITO", "Para sair deste aparelho, use Sair no menu.")
+    membro = _buscar_membro(banco, membro_id)
+    _exigir_alcance(eu, membro.cargo)
+    encerrar_sessoes(banco, membro)
+    registrar(banco, eu, "membro.sessoes", membro.nome)
+    banco.commit()
+
+
+def duplicar_cargo(banco: Session, eu: Membro, cargo_id: int) -> tuple[Cargo, int]:
+    _travar_hierarquia(banco)
+    origem, _ = _buscar_para_gerenciar(banco, cargo_id)
+    _exigir_alcance(eu, origem)
+    base = f"{origem.nome} (cópia)"
+    nome = base[:40]
+    n = 2
+    while banco.scalar(select(Cargo.id).where(func.lower(Cargo.nome) == nome.lower())):
+        sufixo = f" {n}"
+        nome = f"{base[: 40 - len(sufixo)]}{sufixo}"
+        n += 1
+    ultima = banco.scalar(select(func.max(Cargo.ordem)))
+    # Só copia as permissões que quem duplica também tem.
+    escopos = [e for e in ESCOPOS if e in origem.escopos and e in eu.cargo.escopos]
+    if "ponto:bater" not in escopos:
+        escopos = ["ponto:bater", *escopos]
+    cargo = Cargo(nome=nome, ordem=ultima + 1, escopos=escopos)
+    banco.add(cargo)
+    registrar(banco, eu, "cargo.duplicar", origem.nome, nome)
+    banco.commit()
+    return cargo, 0

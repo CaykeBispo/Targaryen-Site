@@ -71,7 +71,7 @@ def cadastrar(banco_vazio):
     def _cadastrar(nome: str, escopos=("ponto:bater",), provisoria: bool = False) -> None:
         with CriarSessao() as b:
             if not b.scalar(select(Cargo).where(Cargo.nome == "Topo")):
-                b.add(Cargo(nome="Topo", ordem=1, escopos=["cargos:gerenciar"]))
+                b.add(Cargo(nome="Topo", ordem=1, escopos=["cargos:permissoes"]))
                 b.flush()
             ordem = b.query(Cargo).count() + 1
             cargo = Cargo(nome=f"Cargo {ordem}", ordem=ordem, escopos=list(escopos))

@@ -131,7 +131,12 @@ def test_ninguem_alcanca_um_cargo_acima_do_seu(lider):
     daemon = com_cargo(
         lider,
         "daemon",
-        ["membros:cadastrar", "membros:editar", "membros:remover", "cargos:gerenciar"],
+        [
+            "membros:cadastrar",
+            "membros:editar_cargo",
+            "membros:remover",
+            "cargos:permissoes",
+        ],
     )
     eu = daemon.get("/api/sessao").json()["membro"]
     topo = lider.get("/api/sessao").json()["membro"]
@@ -140,7 +145,7 @@ def test_ninguem_alcanca_um_cargo_acima_do_seu(lider):
         daemon.patch(f"/api/membros/{eu['id']}", json={"cargo_id": topo["cargo"]["id"]}),
         daemon.patch(f"/api/membros/{topo['id']}", json={"cargo_id": eu["cargo"]["id"]}),
         daemon.delete(f"/api/membros/{topo['id']}"),
-        daemon.patch(f"/api/cargos/{topo['cargo']['id']}", json={"escopos": ["cargos:gerenciar"]}),
+        daemon.patch(f"/api/cargos/{topo['cargo']['id']}", json={"escopos": ["cargos:permissoes"]}),
         # Nem se dá uma permissão que não tem.
         daemon.patch(f"/api/cargos/{eu['cargo']['id']}", json={"escopos": list(ESCOPOS)}),
     ]
@@ -151,10 +156,8 @@ def test_cargos(lider, banco):
     soldado = novo_cargo(lider)
     r = lider.post("/api/cargos", json={"nome": "SOLDADO"})
     assert (r.status_code, set(r.json()["erro"]["campos"])) == (422, {"nome"})
-    r = lider.patch(
-        f"/api/cargos/{soldado}", json={"escopos": ["noticias:publicar", "ponto:bater"]}
-    )
-    assert r.json()["escopos"] == ["ponto:bater", "noticias:publicar"]
+    r = lider.patch(f"/api/cargos/{soldado}", json={"escopos": ["noticias:criar", "ponto:bater"]})
+    assert r.json()["escopos"] == ["ponto:bater", "noticias:criar"]
     assert lider.patch(f"/api/cargos/{soldado}", json={"escopos": ["x"]}).status_code == 422
     assert lider.patch("/api/cargos/999", json={"escopos": []}).status_code == 404
     topo = banco.scalar(select(Cargo.id).where(Cargo.ordem == 1))
@@ -193,7 +196,7 @@ def test_gerar_senha_para_quem_esqueceu(lider):
 
 
 def test_senha_de_quem_esta_acima_nao_se_gera(lider):
-    daemon = com_cargo(lider, "daemon", ["membros:cadastrar"])
+    daemon = com_cargo(lider, "daemon", ["membros:resetar_senha"])
     topo = lider.get("/api/sessao").json()["membro"]["id"]
     assert daemon.post(f"/api/membros/{topo}/senha").status_code == 403
     assert lider.get("/api/sessao").status_code == 200
@@ -235,7 +238,7 @@ def test_reordenar_cargos(lider):
     assert ordenar(lider, topo, a, b) == 409  # faltou um
     assert ordenar(lider, topo, a, a, b) == 409  # repetido
 
-    lider.patch(f"/api/cargos/{a}", json={"escopos": ["cargos:gerenciar"]})
+    lider.patch(f"/api/cargos/{a}", json={"escopos": ["cargos:ordenar"]})
     senha = cadastrar(lider, "daemon", a).json()["senha_provisoria"]
     daemon = entrar("daemon", senha)
     assert ordenar(daemon, topo, a, c, b) == 403  # não passa à frente de quem está acima
@@ -278,7 +281,7 @@ def test_ordenar_as_pessoas_de_um_cargo(lider):
 def test_ordenar_pessoas_segue_a_hierarquia(lider, visitante):
     a = novo_cargo(lider, "Aa")
     ana = cadastrar(lider, "ana", a).json()["id"]
-    capitao = com_cargo(lider, "daemon", ["cargos:gerenciar"])
+    capitao = com_cargo(lider, "daemon", ["cargos:ordenar"])
     soldado = com_cargo(lider, "elaena", ["ponto:bater"])
     meu = next(c["id"] for c in lider.get("/api/cargos").json()["itens"] if "daemon" in c["nome"])
     eu = next(m["id"] for m in lider.get("/api/membros").json()["itens"] if m["nome"] == "Daemon")
