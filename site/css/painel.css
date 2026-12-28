@@ -62,6 +62,19 @@ body.painel {
   display: grid;
   gap: 2px;
 }
+.nav__grupo {
+  display: grid;
+  gap: 2px;
+  margin-bottom: var(--e2);
+}
+.nav__titulo {
+  margin: 0;
+  padding: 8px var(--e2) 2px;
+  color: var(--prata-baixa);
+  font-size: 0.8125rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
 .nav a {
   display: flex;
   align-items: center;
@@ -970,6 +983,47 @@ body.painel {
   font-size: 1.1875rem;
   overflow-wrap: anywhere;
   user-select: all;
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1);
+}
+.atalho {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--e2);
+  border: var(--borda);
+  color: var(--prata);
+  text-decoration: none;
+}
+.atalho:hover {
+  background: var(--veu);
+}
+.ficha__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1);
+}
+.permissoes--grupo {
+  padding-top: var(--e2);
+  border-top: 1px solid var(--grade);
+}
+.permissoes--grupo:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+.matriz-wrap {
+  overflow-x: auto;
+}
+.matriz th,
+.matriz td {
+  white-space: nowrap;
+}
+.matriz td {
+  text-align: center;
 }
 
 /* Botões de página logo abaixo de uma tabela. */

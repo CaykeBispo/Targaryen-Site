@@ -25,8 +25,11 @@ from app.limite import ip_do_visitante, limitar
 
 rotas = APIRouter(prefix="/api", tags=["acesso"])
 
-QuemCadastra = Annotated[Membro, com_escopo("membros:cadastrar")]
-QuemEdita = Annotated[Membro, com_escopo("membros:editar")]
+QuemVePedidos = Annotated[Membro, com_escopo("pedidos:ver")]
+QuemLibera = Annotated[Membro, com_escopo("pedidos:liberar")]
+QuemRecusa = Annotated[Membro, com_escopo("pedidos:recusar")]
+QuemVeMembros = Annotated[Membro, com_escopo("membros:ver")]
+QuemEditaGrupo = Annotated[Membro, com_escopo("membros:editar_grupo")]
 
 
 def _pedido(p) -> PedidoNaFila:
@@ -65,7 +68,7 @@ def enviar_pedido(dados: NovoPedido, request: Request, banco: BancoDep) -> Pedid
 
 @rotas.get("/acesso/pedidos")
 def listar_pedidos(
-    eu: QuemCadastra,
+    eu: QuemVePedidos,
     banco: BancoDep,
     status: Annotated[StatusPedido, Query()] = "pendente",
 ) -> ListaDePedidos:
@@ -75,20 +78,20 @@ def listar_pedidos(
 
 @rotas.post("/acesso/pedidos/{pedido_id}/liberar")
 def liberar_pedido(
-    pedido_id: IdRecebido, dados: Liberacao, eu: QuemCadastra, banco: BancoDep
+    pedido_id: IdRecebido, dados: Liberacao, eu: QuemLibera, banco: BancoDep
 ) -> MembroPublico:
     return MembroPublico.model_validate(servico.liberar(banco, eu, pedido_id, dados.cargo_id))
 
 
 @rotas.post("/acesso/pedidos/{pedido_id}/recusar")
 def recusar_pedido(
-    pedido_id: IdRecebido, dados: Recusa, eu: QuemCadastra, banco: BancoDep
+    pedido_id: IdRecebido, dados: Recusa, eu: QuemRecusa, banco: BancoDep
 ) -> PedidoNaFila:
     return _pedido(servico.recusar(banco, eu, pedido_id, dados.motivo))
 
 
 @rotas.get("/painel/membros")
-def membros_do_painel(eu: QuemCadastra, banco: BancoDep) -> ListaDeMembrosDoPainel:
+def membros_do_painel(eu: QuemVeMembros, banco: BancoDep) -> ListaDeMembrosDoPainel:
     return ListaDeMembrosDoPainel(
         itens=[
             MembroDoPainel.model_validate(m, from_attributes=True)
@@ -99,7 +102,7 @@ def membros_do_painel(eu: QuemCadastra, banco: BancoDep) -> ListaDeMembrosDoPain
 
 @rotas.patch("/membros/{membro_id}/exercito")
 def mudar_exercito(
-    membro_id: IdRecebido, dados: MudancaDeExercito, eu: QuemEdita, banco: BancoDep
+    membro_id: IdRecebido, dados: MudancaDeExercito, eu: QuemEditaGrupo, banco: BancoDep
 ) -> MembroPublico:
     return MembroPublico.model_validate(
         servico.mudar_exercito(banco, eu, membro_id, dados.exercito)

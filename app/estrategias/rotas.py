@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter
 
 from app.banco import BancoDep
-from app.contas.dependencias import MembroDep, com_escopo
+from app.contas.dependencias import MembroDep, com_algum, com_escopo
 from app.contas.esquemas import IdRecebido
 from app.contas.modelos import Membro
 from app.estrategias import servico
@@ -19,6 +19,7 @@ from app.estrategias.modelos import Estrategia
 rotas = APIRouter(prefix="/api/estrategias", tags=["estratégias"])
 
 QuemCria = Annotated[Membro, com_escopo(servico.ESCOPO)]
+QuemMexe = Annotated[Membro, com_algum(servico.ESCOPO, servico.MODERAR)]
 
 
 def _resumo(e: Estrategia, eu: Membro) -> dict:
@@ -60,11 +61,11 @@ def criar_estrategia(
 
 @rotas.patch("/{estrategia_id}")
 def corrigir_estrategia(
-    estrategia_id: IdRecebido, dados: EstrategiaCorrigida, eu: QuemCria, banco: BancoDep
+    estrategia_id: IdRecebido, dados: EstrategiaCorrigida, eu: QuemMexe, banco: BancoDep
 ) -> EstrategiaCompleta:
     return _completa(servico.corrigir(banco, eu, estrategia_id, dados), eu)
 
 
 @rotas.delete("/{estrategia_id}", status_code=204)
-def apagar_estrategia(estrategia_id: IdRecebido, eu: QuemCria, banco: BancoDep) -> None:
+def apagar_estrategia(estrategia_id: IdRecebido, eu: QuemMexe, banco: BancoDep) -> None:
     servico.apagar(banco, eu, estrategia_id)

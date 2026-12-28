@@ -82,18 +82,45 @@ Regras gerais:
 
 Cada cargo tem uma lista de escopos. O membro herda os do seu cargo.
 
-| Escopo                  | Libera                                                           |
-| ----------------------- | ---------------------------------------------------------------- |
-| `ponto:bater`           | entrar e sair de serviço, ver os próprios registros              |
-| `ponto:ver_todos`       | ver os registros de qualquer membro                              |
-| `membros:cadastrar`     | incluir membro                                                   |
-| `membros:editar`        | mudar o cargo de um membro                                       |
-| `membros:remover`       | desligar membro                                                  |
-| `cargos:gerenciar`      | criar cargos e mudar as permissões deles                         |
-| `formularios:gerenciar` | criar formulários, escolher as perguntas, abrir, fechar e apagar |
-| `formularios:avaliar`   | ler, aprovar e recusar formulários recebidos                     |
-| `noticias:publicar`     | escrever, corrigir e apagar notícias                             |
-| `estrategias:criar`     | montar estratégias e escolher quem vê cada uma                   |
+Cada código é um papel estreito. O cargo junta só o que aquela função precisa.
+
+| Escopo                  | Libera                                                 |
+| ----------------------- | ------------------------------------------------------ |
+| `ponto:bater`           | entrar e sair de serviço, ver os próprios registros    |
+| `ponto:ver_todos`       | ver os registros de qualquer membro                    |
+| `ponto:encerrar`        | fechar o ponto aberto de outra pessoa                  |
+| `ponto:corrigir`        | ajustar entrada e saída de um registro                 |
+| `ponto:relatorio`       | ver horas somadas por pessoa e exportar                |
+| `membros:ver`           | ver Discord, usuário, origem e nota na ficha do painel |
+| `membros:cadastrar`     | incluir membro                                         |
+| `membros:editar_dados`  | mudar nome, usuário e Discord                          |
+| `membros:editar_cargo`  | promover ou rebaixar                                   |
+| `membros:editar_grupo`  | corrigir o grupo                                       |
+| `membros:resetar_senha` | gerar senha provisória                                 |
+| `membros:notas`         | escrever observação interna                            |
+| `membros:remover`       | desligar membro                                        |
+| `membros:reativar`      | ver desligados e trazer de volta                       |
+| `sessoes:encerrar`      | derrubar o login de um membro                          |
+| `pedidos:ver`           | ler a fila de pedidos de acesso                        |
+| `pedidos:liberar`       | aceitar o pedido                                       |
+| `pedidos:recusar`       | recusar o pedido                                       |
+| `cargos:criar`          | criar ou duplicar cargo                                |
+| `cargos:editar`         | renomear cargo                                         |
+| `cargos:permissoes`     | mudar os papéis de um cargo                            |
+| `cargos:ordenar`        | mudar a hierarquia e a ordem das pessoas               |
+| `cargos:apagar`         | apagar cargo vazio                                     |
+| `formularios:criar`     | criar ou duplicar formulário                           |
+| `formularios:editar`    | mudar perguntas e textos                               |
+| `formularios:publicar`  | abrir ou fechar no site                                |
+| `formularios:apagar`    | apagar formulário                                      |
+| `formularios:avaliar`   | ler, aprovar e recusar formulários recebidos           |
+| `formularios:exportar`  | baixar as respostas                                    |
+| `noticias:criar`        | publicar notícia                                       |
+| `noticias:editar`       | corrigir notícia                                       |
+| `noticias:apagar`       | apagar notícia                                         |
+| `estrategias:criar`     | montar estratégias e escolher quem vê cada uma         |
+| `estrategias:moderar`   | ver e corrigir planos publicados de qualquer membro    |
+| `auditoria:ver`         | ler o registro do que a administração fez              |
 
 Os nomes mostrados na tela ficam em `site/js/conteudo.js`.
 
@@ -204,7 +231,7 @@ Sucesso 200:
 }
 ```
 
-`servico_por_dia` traz os últimos 7 dias, do mais antigo para hoje; cada registro conta no dia em que a pessoa entrou. `membros_por_semana` traz as últimas 8 semanas. `respostas_pendentes` vem `null` para quem não tem `formularios:avaliar`. `pedidos_pendentes` vem `null` para quem não tem `membros:cadastrar`.
+`servico_por_dia` traz os últimos 7 dias, do mais antigo para hoje; cada registro conta no dia em que a pessoa entrou. `membros_por_semana` traz as últimas 8 semanas. `respostas_pendentes` vem `null` para quem não tem `formularios:avaliar`. `pedidos_pendentes` vem `null` para quem não tem `pedidos:ver`. `sem_grupo` vem `null` para quem não tem `membros:ver`. `servico_longo` conta pontos abertos há mais de 8 horas e vem `null` sem `ponto:ver_todos` nem `ponto:encerrar`. `membros_por_grupo` soma a casa por grupo.
 
 ### Ponto
 
@@ -219,9 +246,21 @@ POST /api/ponto/saida (`ponto:bater`)
 Sucesso 200: `{ "id": 41, "entrada": "...", "saida": "...", "minutos": 88 }`
 Erro 409: não está em serviço
 
-GET /api/ponto?membro_id= (`ponto:bater`; para ver outro membro ou `todos`, `ponto:ver_todos`)
-Sem `membro_id`, devolve os registros de quem pediu.
-Sucesso 200: `{ "itens": [Ponto] }`, os 40 mais recentes
+GET /api/ponto?membro_id=&de=&ate= (`ponto:bater`; para ver outro membro ou `todos`, `ponto:ver_todos`)
+Sem `membro_id`, devolve os registros de quem pediu. `de` e `ate` são datas ISO; com filtro, a lista vai até 200 registros.
+Sucesso 200: `{ "itens": [Ponto] }`, os 40 mais recentes quando não há filtro de data
+
+GET /api/ponto/relatorio?de=&ate= (`ponto:relatorio`)
+Sucesso 200: `{ "de": "...", "ate": "...", "minutos": 120, "itens": [ { "membro_id": 3, "nome": "Rhaegon", "cargo": "Comandante", "grupo": "targaryen", "minutos": 88, "registros": 2 } ] }`
+
+POST /api/ponto/{id}/encerrar (`ponto:encerrar`)
+Sucesso 200: o registro fechado
+Erro 409: já estava fechado
+
+PATCH /api/ponto/{id} (`ponto:corrigir`)
+Envia: `{ "entrada": "...", "saida": "..." }` (`saida` pode ser `null` para reabrir)
+Sucesso 200: o registro
+Erro 409: reabrir quando a pessoa já tem outro ponto aberto
 
 O horário de entrada e de saída é sempre o do servidor. O navegador não manda hora.
 
@@ -233,12 +272,12 @@ Regras: nome de 2 a 60 letras; usuário de 3 a 30 (minúsculas, números, ponto,
 Sucesso 201: Membro com `"senha_provisoria": "abcd-efgh-jkmn"`. Ela só aparece nesta resposta; o membro troca no primeiro acesso
 Erro 422: `campos` com `nome`, `usuario` (inclusive quando já existe) ou `cargo_id`
 
-POST /api/membros/{id}/senha (`membros:cadastrar`)
+POST /api/membros/{id}/senha (`membros:resetar_senha`)
 Para quem esqueceu a senha. Sem corpo
 Sucesso 200: `{ "usuario": "daemon", "senha_provisoria": "abcd-efgh-jkmn" }`. A senha antiga deixa de valer e os logins da pessoa caem
 Erro 409: a própria senha se troca em "Trocar a própria senha"
 
-PATCH /api/membros/{id} (`membros:editar`)
+PATCH /api/membros/{id} (`membros:editar_cargo`)
 Envia: `{ "cargo_id": 4 }`
 Sucesso 200: Membro
 Erro 409: a casa ficaria sem ninguém no primeiro cargo
@@ -247,29 +286,48 @@ DELETE /api/membros/{id} (`membros:remover`)
 Sucesso 204: a pessoa perde o acesso na hora e o ponto aberto é fechado. Ponto e notícias continuam no histórico, e o usuário fica livre para outra pessoa
 Erro 409: não pode remover a si mesmo
 
-GET /api/painel/membros (`membros:cadastrar`)
+GET /api/painel/membros (`membros:ver`)
 Usado em: painel, lista de membros
-Sucesso 200: `{ "itens": [ { Membro, "discord": "...", "origem": "cadastro_admin" | "pedido_acesso" } ] }`
-Discord só aparece aqui, nunca na página pública.
+Sucesso 200: `{ "itens": [ { Membro, "discord": "...", "origem": "cadastro_admin" | "pedido_acesso", "usuario": "...", "observacao": "..." } ] }`
+Discord, usuário e nota só aparecem aqui, nunca na página pública.
 
-PATCH /api/membros/{id}/exercito (`membros:editar`)
+PATCH /api/membros/{id}/dados (`membros:editar_dados`)
+Envia: `{ "nome": "...", "usuario": "...", "discord": "...", "limpar_discord": false }`
+Sucesso 200: Membro
+
+PATCH /api/membros/{id}/nota (`membros:notas`)
+Envia: `{ "observacao": "..." }`
+Sucesso 200: `{ "id": 3, "observacao": "..." }`
+
+POST /api/membros/{id}/sessoes/encerrar (`sessoes:encerrar`)
+Sucesso 204
+
+GET /api/painel/desligados (`membros:reativar`)
+Sucesso 200: `{ "itens": [ { "id": 9, "nome": "...", "usuario": "...", "cargo": Cargo, "exercito": "...", "desligado_em": "..." } ] }`
+
+POST /api/membros/{id}/reativar (`membros:reativar`)
+Envia: `{ "cargo_id": 6 }`
+Sucesso 200: Membro
+Erro 409: o usuário antigo já está com outra pessoa
+
+PATCH /api/membros/{id}/exercito (`membros:editar_grupo`)
 Envia: `{ "exercito": "targaryen" | "mantos_dourados" | "mantos_brancos" | "nobres" | null }`
 Sucesso 200: Membro
 A correção fica registrada. A própria pessoa não troca o exército.
 
 ### Pedidos de acesso
 
-GET /api/acesso/pedidos?status=pendente (`membros:cadastrar`)
+GET /api/acesso/pedidos?status=pendente (`pedidos:ver`)
 `status`: `pendente`, `aprovado` ou `recusado`
 Sucesso 200: `{ "itens": [ { "id": 4, "nome_rp": "...", "discord": "...", "exercito": "targaryen", "status": "pendente", "jurado_em": "...", "analisado_em": null, "motivo_recusa": null, "membro_id": null } ] }`
 Pendentes vêm do mais antigo para o mais novo.
 
-POST /api/acesso/pedidos/{id}/liberar (`membros:cadastrar`)
+POST /api/acesso/pedidos/{id}/liberar (`pedidos:liberar`)
 Envia: `{ "cargo_id": 6 }` (`cargo_id` pode faltar: aí entra o cargo inicial daquele grupo; o dos nobres se chama "Nobre")
 Sucesso 200: Membro. O nome público é o nome no RP; o usuário de login nasce desse nome; a senha é a do pedido; o membro fica no exército escolhido
 Erro 409: pedido já analisado, ou o nome já é de um membro
 
-POST /api/acesso/pedidos/{id}/recusar (`membros:cadastrar`)
+POST /api/acesso/pedidos/{id}/recusar (`pedidos:recusar`)
 Envia: `{ "motivo": "..." }` (motivo opcional)
 Sucesso 200: o pedido recusado
 Erro 409: pedido já analisado
@@ -279,57 +337,67 @@ Erro 409: pedido já analisado
 GET /api/cargos (exige login)
 Sucesso 200: `{ "itens": [Cargo] }`, por `ordem`
 
-POST /api/cargos (`cargos:gerenciar`)
+POST /api/cargos (`cargos:criar`)
+
+POST /api/cargos/{id}/duplicar (`cargos:criar`)
+Sucesso 201: Cargo, com as permissões da origem que quem duplica também tem
 Envia: `{ "nome": "Escudeiro" }`
 Regras: nome de 2 a 40 letras, único. Entra no fim da hierarquia, só com `ponto:bater`
 Sucesso 201: Cargo
 
-PUT /api/cargos/ordem (`cargos:gerenciar`)
+PUT /api/cargos/ordem (`cargos:ordenar`)
 Envia: `{ "ids": [1, 5, 3] }`, com todos os cargos na ordem nova
 Sucesso 204
 Erro 403: mover o próprio cargo ou um acima dele. O primeiro nunca sai do lugar
 Erro 409: a lista não bate com os cargos que existem
 
-PUT /api/cargos/{id}/membros/ordem (`cargos:gerenciar`)
+PUT /api/cargos/{id}/membros/ordem (`cargos:ordenar`)
 Envia: `{ "ids": [7, 3] }`, com todos os membros do cargo na ordem nova
 Sucesso 204. Quem entra no cargo depois vai para o fim; quem muda de cargo perde o lugar que tinha
 Erro 403: um cargo acima do seu
 Erro 404: o cargo não existe
 Erro 409: a lista não bate com os membros do cargo
 
-DELETE /api/cargos/{id} (`cargos:gerenciar`)
+DELETE /api/cargos/{id} (`cargos:apagar`)
 Sucesso 204. As posições dos outros são refeitas
 Erro 403: o próprio cargo ou um acima dele
 Erro 409: ainda há membros no cargo
 
-PATCH /api/cargos/{id} (`cargos:gerenciar`)
+PATCH /api/cargos/{id} (`cargos:editar` para o nome, `cargos:permissoes` para os escopos)
 Envia: `{ "nome": "Lanceiro", "escopos": ["ponto:bater", "ponto:ver_todos"] }`, os dois ou só um deles
 Sucesso 200: Cargo
 Erro 422: `campos` com `nome` (inclusive quando já existe)
-Erro 409: o primeiro cargo não pode perder `cargos:gerenciar`
+Erro 409: o primeiro cargo não pode perder `cargos:permissoes`
 Erro 403: tentar dar uma permissão que o próprio cargo não tem
 
 ### Montar formulários
 
-GET /api/formularios?todos=1 (`formularios:gerenciar`)
+GET /api/formularios?todos=1 (qualquer um de `formularios:criar`, `editar`, `publicar` ou `apagar`)
 Sucesso 200: `{ "itens": [Formulário] }`, incluindo os fechados
 
-POST /api/formularios (`formularios:gerenciar`)
+POST /api/formularios (`formularios:criar`)
+
+POST /api/formularios/{id}/duplicar (`formularios:criar`)
+Sucesso 201: Formulário fechado, com as mesmas perguntas
 Envia: `{ "titulo": "...", "descricao": "...", "botao": "Enviar", "icone": "pena", "ativo": true, "campos": [ { "id": null, "tipo": "escolha", "rotulo": "...", "ajuda": "", "obrigatorio": true, "opcoes": ["...", "..."] } ] }`
 Regras: título de 3 a 80 letras; descrição até 160; de 1 a 30 perguntas; cada pergunta com texto de até 120 letras; pergunta de escolha com pelo menos duas opções diferentes
 Sucesso 201: Formulário. O servidor cria o `id` do formulário a partir do título e o `id` de cada pergunta nova
 Erro 422: `campos` com as chaves `titulo`, `descricao`, `campos` (lista vazia ou grande demais), `campos.{posição}.rotulo` e `campos.{posição}.opcoes` (a posição começa em 0)
 
-PATCH /api/formularios/{id} (`formularios:gerenciar`)
+PATCH /api/formularios/{id} (`formularios:editar`)
+
+PATCH /api/formularios/{id}/situacao (`formularios:publicar`)
+Envia: `{ "ativo": false }`
+Sucesso 200: Formulário
 Envia: o mesmo corpo do POST, inteiro. Pergunta que já existia manda o `id` dela; pergunta nova manda `id: null`
 Sucesso 200: Formulário
 
-DELETE /api/formularios/{id} (`formularios:gerenciar`)
+DELETE /api/formularios/{id} (`formularios:apagar`)
 Sucesso 204. As respostas já recebidas ficam guardadas.
 
 ### Formulários recebidos
 
-GET /api/respostas?status=pendente (`formularios:avaliar`)
+GET /api/respostas?status=pendente&formulario_id= (`formularios:avaliar`)
 `status`: `pendente`, `aprovada` ou `recusada`
 Sucesso 200, as 200 mais recentes: `{ "itens": [ { "id": 12, "formulario_id": "exercito", "formulario_titulo": "Alistamento no exército", "enviada_em": "...", "status": "pendente", "campos": [ { "rotulo": "Nome do personagem", "valor": "..." } ] } ] }`
 
@@ -337,24 +405,27 @@ PATCH /api/respostas/{id} (`formularios:avaliar`)
 Envia: `{ "status": "aprovada" }`
 Sucesso 200: a resposta atualizada
 
+GET /api/respostas/exportar?status=&formulario_id= (`formularios:exportar`)
+Sucesso 200: o mesmo formato da lista, até 1000 respostas
+
 ### Notícias
 
-POST /api/noticias (`noticias:publicar`)
+POST /api/noticias (`noticias:criar`)
 Envia: `{ "titulo": "...", "resumo": "...", "corpo": "..." }`
 Regras: título de 3 a 120 letras; resumo de 3 a 240; corpo até 20000. O autor é quem está logado
 Sucesso 201: Notícia
 
-PATCH /api/noticias/{id} (`noticias:publicar`)
+PATCH /api/noticias/{id} (`noticias:editar`)
 Envia os mesmos três campos. Sucesso 200: Notícia
 
-DELETE /api/noticias/{id} (`noticias:publicar`)
+DELETE /api/noticias/{id} (`noticias:apagar`)
 Sucesso 204
 
 ### Estratégias
 
 O plano de batalha em cima do mapa (`site/img/campo-batalha.jpg`), com animação de um momento para o outro.
 
-Quem vê: o autor; quem está no público escolhido; e, fora os rascunhos, quem tem `estrategias:criar` e um cargo acima do cargo do autor (o cargo 1 vê e corrige todas). Quem corrige e apaga: o autor ou esse cargo acima, sempre com `estrategias:criar`. Para os outros, a estratégia responde 404, como se não existisse.
+Quem vê: o autor; quem está no público escolhido; e, fora os rascunhos, quem tem `estrategias:criar` e um cargo acima do cargo do autor (o cargo 1 vê e corrige todas) ou quem tem `estrategias:moderar`. Quem corrige e apaga: o autor com `estrategias:criar`, esse cargo acima, ou quem tem `estrategias:moderar`. Para os outros, a estratégia responde 404, como se não existisse.
 
 `publico`: `["todos"]` (todos os membros da casa), qualquer mistura de `"targaryen"`, `"mantos_dourados"`, `"mantos_brancos"` e `"nobres"`, ou `[]` (rascunho, só o autor vê). Nunca aparece na parte aberta do site.
 
@@ -370,14 +441,19 @@ Envia: `{ "nome": "...", "descricao": "...", "publico": ["mantos_brancos"], "pla
 Regras: nome de 3 a 80 letras; descrição até 500. O autor é quem está logado
 Sucesso 201: Estratégia
 
-PATCH /api/estrategias/{id} (`estrategias:criar`)
+PATCH /api/estrategias/{id} (`estrategias:criar` ou `estrategias:moderar`)
 Envia os mesmos campos e `versao`, a que veio na leitura. Autor e data de criação não mudam
 Sucesso 200: Estratégia, com a versão nova
 Erro 403: a estratégia é de alguém com cargo igual ou acima
 Erro 409: outra pessoa salvou antes (`versao` antiga), ou quem não é o autor tentou virar rascunho
 
-DELETE /api/estrategias/{id} (`estrategias:criar`)
+DELETE /api/estrategias/{id} (`estrategias:criar` ou `estrategias:moderar`)
 Sucesso 204
+
+### Auditoria
+
+GET /api/painel/auditoria (`auditoria:ver`)
+Sucesso 200, as 200 mais recentes: `{ "itens": [ { "id": 1, "quando": "...", "ator_nome": "Rhaegon", "acao": "membro.cargo", "alvo": "Daemon", "detalhe": "Soldado → Cavaleiro" } ] }`
 
 ```json
 Plano:   { "campo": { "luz": "dia", "grade": false, "nomes": true, "homens": true, "trajetos": true }, "pecas": [Peça], "momentos": [Momento] }

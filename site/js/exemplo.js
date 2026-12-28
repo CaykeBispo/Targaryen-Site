@@ -4,7 +4,7 @@
 // Os dados ficam na aba do navegador (sessionStorage) e somem ao fechá-la.
 import { ErroApi } from './api.js';
 
-const CHAVE = 'tg-demo-v3';
+const CHAVE = 'tg-demo-v4';
 const CHAVE_SESSAO = 'tg-demo-sessao';
 const MIN = 60000,
   HORA = 3600000,
@@ -14,14 +14,39 @@ const POR_PAGINA = 4;
 const TODOS = [
   'ponto:bater',
   'ponto:ver_todos',
+  'ponto:encerrar',
+  'ponto:corrigir',
+  'ponto:relatorio',
+  'membros:ver',
   'membros:cadastrar',
-  'membros:editar',
+  'membros:editar_dados',
+  'membros:editar_cargo',
+  'membros:editar_grupo',
+  'membros:resetar_senha',
+  'membros:notas',
   'membros:remover',
-  'cargos:gerenciar',
-  'formularios:gerenciar',
+  'membros:reativar',
+  'sessoes:encerrar',
+  'pedidos:ver',
+  'pedidos:liberar',
+  'pedidos:recusar',
+  'cargos:criar',
+  'cargos:editar',
+  'cargos:permissoes',
+  'cargos:ordenar',
+  'cargos:apagar',
+  'formularios:criar',
+  'formularios:editar',
+  'formularios:publicar',
+  'formularios:apagar',
   'formularios:avaliar',
-  'noticias:publicar',
+  'formularios:exportar',
+  'noticias:criar',
+  'noticias:editar',
+  'noticias:apagar',
   'estrategias:criar',
+  'estrategias:moderar',
+  'auditoria:ver',
 ];
 
 const TIPOS = ['texto', 'texto-longo', 'escolha'];
@@ -298,13 +323,25 @@ function criarBanco() {
       id: 2,
       nome: 'Mão da Casa',
       ordem: 2,
-      escopos: TODOS.filter((e) => e !== 'cargos:gerenciar'),
+      escopos: TODOS.filter((e) => e !== 'cargos:permissoes'),
     },
     {
       id: 3,
       nome: 'Comandante',
       ordem: 3,
-      escopos: ['ponto:bater', 'ponto:ver_todos', 'membros:cadastrar', 'formularios:avaliar'],
+      escopos: [
+        'ponto:bater',
+        'ponto:ver_todos',
+        'ponto:encerrar',
+        'ponto:relatorio',
+        'membros:ver',
+        'membros:cadastrar',
+        'membros:editar_cargo',
+        'pedidos:ver',
+        'pedidos:liberar',
+        'pedidos:recusar',
+        'formularios:avaliar',
+      ],
     },
     { id: 4, nome: 'Cavaleiro', ordem: 4, escopos: ['ponto:bater', 'ponto:ver_todos'] },
     { id: 5, nome: 'Soldado', ordem: 5, escopos: ['ponto:bater'] },
@@ -334,6 +371,10 @@ function criarBanco() {
     usuario: nome.toLowerCase(),
     cargo_id,
     desde: iso(hoje - dias * DIA + 15 * HORA),
+    exercito: ['targaryen', 'mantos_dourados', 'mantos_brancos', 'nobres'][i % 4],
+    discord: `${nome.toLowerCase()}.targ`,
+    origem: i % 3 === 0 ? 'pedido_acesso' : 'cadastro_admin',
+    observacao: i === 2 ? 'Prefere o turno da noite.' : null,
   }));
 
   const pontos = [];
@@ -469,7 +510,39 @@ function criarBanco() {
     noticias,
     respostas,
     formularios: structuredClone(FORMULARIOS_DE_EXEMPLO),
-    pedidos: [],
+    pedidos: [
+      {
+        id: 40,
+        nome_rp: 'Aemon Waters',
+        discord: 'aemon.waters',
+        exercito: 'targaryen',
+        status: 'pendente',
+        jurado_em: iso(agora - 5 * HORA),
+        analisado_em: null,
+        motivo_recusa: null,
+        membro_id: null,
+      },
+    ],
+    desligados: [
+      {
+        id: 90,
+        nome: 'Harren',
+        usuario: 'harren',
+        cargo_id: 5,
+        exercito: 'targaryen',
+        desligado_em: iso(agora - 4 * DIA),
+      },
+    ],
+    auditoria: [
+      {
+        id: 1,
+        quando: iso(agora - 2 * HORA),
+        ator_nome: 'Vaelor',
+        acao: 'pedido.liberar',
+        alvo: 'Rhaelys',
+        detalhe: 'Recruta',
+      },
+    ],
     estrategias: [
       {
         id: 1,
@@ -525,6 +598,22 @@ function exigir(bd, eu, escopo) {
   if (escopo && !escoposDe(bd, eu).includes(escopo))
     throw erro(403, 'SEM_PERMISSAO', 'Seu cargo não tem essa permissão.');
 }
+function exigirAlgum(bd, eu, ...escopos) {
+  if (!eu) throw erro(401, 'NAO_AUTENTICADO', 'Entre para continuar.');
+  if (!escopos.some((e) => escoposDe(bd, eu).includes(e)))
+    throw erro(403, 'SEM_PERMISSAO', 'Seu cargo não tem essa permissão.');
+}
+function anotar(bd, eu, acao, alvo, detalhe) {
+  bd.auditoria ||= [];
+  bd.auditoria.unshift({
+    id: bd.proximo++,
+    quando: iso(Date.now()),
+    ator_nome: eu.nome,
+    acao,
+    alvo,
+    detalhe: detalhe || null,
+  });
+}
 
 function membroPublico(bd, m) {
   const c = cargoDe(bd, m);
@@ -535,6 +624,15 @@ function membroPublico(bd, m) {
     desde: m.desde,
     em_servico: emServico(bd, m),
     exercito: m.exercito || null,
+  };
+}
+function membroDoPainel(bd, m) {
+  return {
+    ...membroPublico(bd, m),
+    discord: m.discord || null,
+    origem: m.origem || 'cadastro_admin',
+    usuario: m.usuario,
+    observacao: m.observacao || null,
   };
 }
 function listaDeMembros(bd) {
@@ -647,12 +745,15 @@ function sessaoPara(bd, m) {
 
 // As mesmas regras de app/estrategias/servico.py. O formato do plano só o servidor confere.
 const criaEstrategia = (bd, eu) => escoposDe(bd, eu).includes('estrategias:criar');
+const moderaEstrategia = (bd, eu) => escoposDe(bd, eu).includes('estrategias:moderar');
 function mexeNaEstrategia(bd, eu, e) {
+  if (e.autor_id === eu.id) return criaEstrategia(bd, eu);
+  if (!e.publico.length) return false;
+  if (moderaEstrategia(bd, eu)) return true;
   if (!criaEstrategia(bd, eu)) return false;
-  if (e.autor_id === eu.id) return true;
   const ordem = cargoDe(bd, eu).ordem;
   const autor = bd.membros.find((m) => m.id === e.autor_id);
-  return e.publico.length > 0 && (ordem === 1 || !autor || ordem < cargoDe(bd, autor).ordem);
+  return ordem === 1 || !autor || ordem < cargoDe(bd, autor).ordem;
 }
 const veEstrategia = (bd, eu, e) =>
   e.autor_id === eu.id ||
@@ -764,7 +865,7 @@ const ROTAS = [
     'POST',
     /^\/api\/noticias$/,
     ({ bd, eu, corpo }) => {
-      exigir(bd, eu, 'noticias:publicar');
+      exigir(bd, eu, 'noticias:criar');
       const nova = {
         id: bd.proximo++,
         ...validarNoticia(corpo),
@@ -779,7 +880,7 @@ const ROTAS = [
     'PATCH',
     /^\/api\/noticias\/(\d+)$/,
     ({ bd, eu, corpo, p }) => {
-      exigir(bd, eu, 'noticias:publicar');
+      exigir(bd, eu, 'noticias:editar');
       return Object.assign(achar(bd.noticias, p[0]), validarNoticia(corpo));
     },
   ],
@@ -787,7 +888,7 @@ const ROTAS = [
     'DELETE',
     /^\/api\/noticias\/(\d+)$/,
     ({ bd, eu, p }) => {
-      exigir(bd, eu, 'noticias:publicar');
+      exigir(bd, eu, 'noticias:apagar');
       bd.noticias.splice(bd.noticias.indexOf(achar(bd.noticias, p[0])), 1);
       return null;
     },
@@ -844,7 +945,7 @@ const ROTAS = [
     'GET',
     /^\/api\/acesso\/pedidos$/,
     ({ bd, eu, busca }) => {
-      exigir(bd, eu, 'membros:cadastrar');
+      exigir(bd, eu, 'pedidos:ver');
       const status = busca.status || 'pendente';
       return { itens: (bd.pedidos || []).filter((p) => p.status === status) };
     },
@@ -872,16 +973,18 @@ const ROTAS = [
         usuario,
         cargo_id: Number(corpo.cargo_id),
         desde: iso(Date.now()),
+        origem: 'cadastro_admin',
       };
       bd.membros.push(novo);
-      return membroPublico(bd, novo);
+      anotar(bd, eu, 'membro.cadastrar', nome);
+      return { ...membroPublico(bd, novo), senha_provisoria: 'exemplo-de-senha' };
     },
   ],
   [
     'PATCH',
     /^\/api\/membros\/(\d+)$/,
     ({ bd, eu, corpo, p }) => {
-      exigir(bd, eu, 'membros:editar');
+      exigir(bd, eu, 'membros:editar_cargo');
       const m = achar(bd.membros, p[0]);
       if (!bd.cargos.some((c) => c.id === Number(corpo.cargo_id)))
         throw erro(422, 'VALIDACAO', 'Corrija os campos marcados.', {
@@ -899,8 +1002,17 @@ const ROTAS = [
       exigir(bd, eu, 'membros:remover');
       const m = achar(bd.membros, p[0]);
       if (m.id === eu.id) throw erro(409, 'CONFLITO', 'Você não pode remover a si mesmo.');
+      bd.desligados ||= [];
+      bd.desligados.unshift({
+        id: m.id,
+        nome: m.nome,
+        usuario: m.usuario,
+        cargo_id: m.cargo_id,
+        exercito: m.exercito,
+        desligado_em: iso(Date.now()),
+      });
       bd.membros.splice(bd.membros.indexOf(m), 1);
-      bd.pontos = bd.pontos.filter((x) => x.membro_id !== m.id);
+      anotar(bd, eu, 'membro.desligar', m.nome);
       return null;
     },
   ],
@@ -921,7 +1033,7 @@ const ROTAS = [
     'POST',
     /^\/api\/cargos$/,
     ({ bd, eu, corpo }) => {
-      exigir(bd, eu, 'cargos:gerenciar');
+      exigir(bd, eu, 'cargos:criar');
       const nome = texto(corpo.nome);
       if (nome.length < 2 || nome.length > 40)
         throw erro(422, 'VALIDACAO', 'Corrija os campos marcados.', {
@@ -945,7 +1057,8 @@ const ROTAS = [
     'PATCH',
     /^\/api\/cargos\/(\d+)$/,
     ({ bd, eu, corpo, p }) => {
-      exigir(bd, eu, 'cargos:gerenciar');
+      if (corpo.nome != null) exigir(bd, eu, 'cargos:editar');
+      if (corpo.escopos) exigir(bd, eu, 'cargos:permissoes');
       const c = achar(bd.cargos, p[0]);
       const total = bd.membros.filter((m) => m.cargo_id === c.id).length;
       if (corpo.nome != null) {
@@ -965,11 +1078,11 @@ const ROTAS = [
       const novos = (Array.isArray(corpo.escopos) ? corpo.escopos : []).filter((e) =>
         TODOS.includes(e),
       );
-      if (c.ordem === 1 && !novos.includes('cargos:gerenciar'))
+      if (c.ordem === 1 && !novos.includes('cargos:permissoes'))
         throw erro(
           409,
           'CONFLITO',
-          'O primeiro cargo da casa não pode perder a permissão de gerenciar cargos.',
+          'O primeiro cargo da casa não pode perder a permissão de mudar permissões.',
         );
       c.escopos = novos;
       return { ...c, membros: bd.membros.filter((m) => m.cargo_id === c.id).length };
@@ -980,7 +1093,7 @@ const ROTAS = [
     'PUT',
     /^\/api\/cargos\/ordem$/,
     ({ bd, eu, corpo }) => {
-      exigir(bd, eu, 'cargos:gerenciar');
+      exigir(bd, eu, 'cargos:ordenar');
       corpo.ids.forEach((id, i) => {
         achar(bd.cargos, id).ordem = i + 1;
       });
@@ -991,7 +1104,7 @@ const ROTAS = [
     'PUT',
     /^\/api\/cargos\/(\d+)\/membros\/ordem$/,
     ({ bd, eu, corpo, p }) => {
-      exigir(bd, eu, 'cargos:gerenciar');
+      exigir(bd, eu, 'cargos:ordenar');
       const doCargo = bd.membros.filter((m) => m.cargo_id === achar(bd.cargos, p[0]).id);
       corpo.ids.forEach((id, i) => {
         achar(doCargo, id).posicao = i + 1;
@@ -1003,7 +1116,7 @@ const ROTAS = [
     'DELETE',
     /^\/api\/cargos\/(\d+)$/,
     ({ bd, eu, p }) => {
-      exigir(bd, eu, 'cargos:gerenciar');
+      exigir(bd, eu, 'cargos:apagar');
       const c = achar(bd.cargos, p[0]);
       if (bd.membros.some((m) => m.cargo_id === c.id))
         throw erro(409, 'CONFLITO', 'Ainda há membros neste cargo. Mude o cargo deles antes.');
@@ -1015,7 +1128,7 @@ const ROTAS = [
     'POST',
     /^\/api\/membros\/(\d+)\/senha$/,
     ({ bd, eu, p }) => {
-      exigir(bd, eu, 'membros:cadastrar');
+      exigir(bd, eu, 'membros:resetar_senha');
       return { usuario: achar(bd.membros, p[0]).usuario, senha_provisoria: 'exemplo-de-senha' };
     },
   ],
@@ -1025,7 +1138,14 @@ const ROTAS = [
     /^\/api\/formularios$/,
     ({ bd, eu, busca }) => {
       if (!busca.todos) return { itens: bd.formularios.filter((f) => f.ativo) };
-      exigir(bd, eu, 'formularios:gerenciar');
+      exigirAlgum(
+        bd,
+        eu,
+        'formularios:criar',
+        'formularios:editar',
+        'formularios:publicar',
+        'formularios:apagar',
+      );
       return { itens: bd.formularios };
     },
   ],
@@ -1033,7 +1153,7 @@ const ROTAS = [
     'POST',
     /^\/api\/formularios$/,
     ({ bd, eu, corpo }) => {
-      exigir(bd, eu, 'formularios:gerenciar');
+      exigir(bd, eu, 'formularios:criar');
       const dados = validarFormulario(corpo);
       const novo = { id: codigoDoTitulo(bd, dados.titulo), ...dados };
       bd.formularios.push(novo);
@@ -1044,7 +1164,7 @@ const ROTAS = [
     'PATCH',
     /^\/api\/formularios\/([a-z0-9-]+)$/,
     ({ bd, eu, corpo, p }) => {
-      exigir(bd, eu, 'formularios:gerenciar');
+      exigir(bd, eu, 'formularios:editar');
       return Object.assign(achar(bd.formularios, p[0]), validarFormulario(corpo));
     },
   ],
@@ -1052,7 +1172,7 @@ const ROTAS = [
     'DELETE',
     /^\/api\/formularios\/([a-z0-9-]+)$/,
     ({ bd, eu, p }) => {
-      exigir(bd, eu, 'formularios:gerenciar');
+      exigir(bd, eu, 'formularios:apagar');
       bd.formularios.splice(bd.formularios.indexOf(achar(bd.formularios, p[0])), 1);
       return null;
     },
@@ -1156,7 +1276,7 @@ const ROTAS = [
     'PATCH',
     /^\/api\/estrategias\/(\d+)$/,
     ({ bd, eu, corpo, p }) => {
-      exigir(bd, eu, 'estrategias:criar');
+      exigirAlgum(bd, eu, 'estrategias:criar', 'estrategias:moderar');
       const e = acharEstrategia(bd, eu, p[0], true);
       if (e.versao !== corpo.versao)
         throw erro(409, 'CONFLITO', 'Outra pessoa salvou esta estratégia enquanto você editava.');
@@ -1171,7 +1291,7 @@ const ROTAS = [
     'DELETE',
     /^\/api\/estrategias\/(\d+)$/,
     ({ bd, eu, p }) => {
-      exigir(bd, eu, 'estrategias:criar');
+      exigirAlgum(bd, eu, 'estrategias:criar', 'estrategias:moderar');
       bd.estrategias.splice(bd.estrategias.indexOf(acharEstrategia(bd, eu, p[0], true)), 1);
       return null;
     },
@@ -1222,8 +1342,10 @@ const ROTAS = [
       if (de !== String(eu.id)) exigir(bd, eu, 'ponto:ver_todos');
       const itens = bd.pontos
         .filter((x) => de === 'todos' || String(x.membro_id) === de)
+        .filter((x) => !busca.de || x.entrada >= busca.de)
+        .filter((x) => !busca.ate || x.entrada <= busca.ate)
         .sort((a, b) => b.entrada.localeCompare(a.entrada))
-        .slice(0, 40)
+        .slice(0, busca.de || busca.ate ? 200 : 40)
         .map((x) => {
           const m = bd.membros.find((y) => y.id === x.membro_id);
           return {
@@ -1238,6 +1360,280 @@ const ROTAS = [
     },
   ],
 
+  [
+    'GET',
+    /^\/api\/painel\/membros$/,
+    ({ bd, eu }) => {
+      exigir(bd, eu, 'membros:ver');
+      return {
+        itens: listaDeMembros(bd).map((m) =>
+          membroDoPainel(
+            bd,
+            bd.membros.find((x) => x.id === m.id),
+          ),
+        ),
+      };
+    },
+  ],
+  [
+    'PATCH',
+    /^\/api\/membros\/(\d+)\/dados$/,
+    ({ bd, eu, corpo, p }) => {
+      exigir(bd, eu, 'membros:editar_dados');
+      const m = achar(bd.membros, p[0]);
+      if (corpo.nome) m.nome = texto(corpo.nome);
+      if (corpo.usuario) m.usuario = texto(corpo.usuario).toLowerCase();
+      m.discord = corpo.limpar_discord ? null : texto(corpo.discord) || m.discord;
+      anotar(bd, eu, 'membro.dados', m.nome);
+      return membroPublico(bd, m);
+    },
+  ],
+  [
+    'PATCH',
+    /^\/api\/membros\/(\d+)\/nota$/,
+    ({ bd, eu, corpo, p }) => {
+      exigir(bd, eu, 'membros:notas');
+      const m = achar(bd.membros, p[0]);
+      m.observacao = texto(corpo.observacao) || null;
+      anotar(bd, eu, 'membro.nota', m.nome);
+      return { id: m.id, observacao: m.observacao };
+    },
+  ],
+  [
+    'PATCH',
+    /^\/api\/membros\/(\d+)\/exercito$/,
+    ({ bd, eu, corpo, p }) => {
+      exigir(bd, eu, 'membros:editar_grupo');
+      const m = achar(bd.membros, p[0]);
+      m.exercito = corpo.exercito || null;
+      anotar(bd, eu, 'membro.grupo', m.nome, m.exercito);
+      return membroPublico(bd, m);
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/membros\/(\d+)\/sessoes\/encerrar$/,
+    ({ bd, eu, p }) => {
+      exigir(bd, eu, 'sessoes:encerrar');
+      anotar(bd, eu, 'membro.sessoes', achar(bd.membros, p[0]).nome);
+      return null;
+    },
+  ],
+  [
+    'GET',
+    /^\/api\/painel\/desligados$/,
+    ({ bd, eu }) => {
+      exigir(bd, eu, 'membros:reativar');
+      return {
+        itens: (bd.desligados || []).map((m) => {
+          const c = bd.cargos.find((x) => x.id === m.cargo_id) || bd.cargos.at(-1);
+          return {
+            id: m.id,
+            nome: m.nome,
+            usuario: m.usuario,
+            cargo: { id: c.id, nome: c.nome, ordem: c.ordem },
+            exercito: m.exercito || null,
+            desligado_em: m.desligado_em,
+          };
+        }),
+      };
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/membros\/(\d+)\/reativar$/,
+    ({ bd, eu, corpo, p }) => {
+      exigir(bd, eu, 'membros:reativar');
+      bd.desligados ||= [];
+      const i = bd.desligados.findIndex((m) => String(m.id) === p[0]);
+      if (i < 0) throw erro(404, 'NAO_ENCONTRADO', 'Esse membro não está na lista de desligados.');
+      const antigo = bd.desligados.splice(i, 1)[0];
+      const novo = {
+        ...antigo,
+        cargo_id: Number(corpo.cargo_id),
+        desde: iso(Date.now()),
+        origem: 'cadastro_admin',
+      };
+      bd.membros.push(novo);
+      anotar(bd, eu, 'membro.reativar', novo.nome);
+      return membroPublico(bd, novo);
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/acesso\/pedidos\/(\d+)\/liberar$/,
+    ({ bd, eu, corpo, p }) => {
+      exigir(bd, eu, 'pedidos:liberar');
+      const pedido = achar(bd.pedidos, p[0]);
+      if (pedido.status !== 'pendente')
+        throw erro(409, 'CONFLITO', 'Esse pedido já foi analisado.');
+      const novo = {
+        id: bd.proximo++,
+        nome: pedido.nome_rp,
+        usuario:
+          pedido.nome_rp
+            .toLowerCase()
+            .replace(/[^a-z0-9.-]/g, '')
+            .slice(0, 30) || `membro${bd.proximo}`,
+        cargo_id: Number(corpo.cargo_id) || bd.cargos.at(-1).id,
+        desde: iso(Date.now()),
+        exercito: pedido.exercito,
+        discord: pedido.discord,
+        origem: 'pedido_acesso',
+      };
+      bd.membros.push(novo);
+      pedido.status = 'aprovado';
+      pedido.analisado_em = iso(Date.now());
+      pedido.membro_id = novo.id;
+      anotar(bd, eu, 'pedido.liberar', pedido.nome_rp);
+      return membroPublico(bd, novo);
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/acesso\/pedidos\/(\d+)\/recusar$/,
+    ({ bd, eu, corpo, p }) => {
+      exigir(bd, eu, 'pedidos:recusar');
+      const pedido = achar(bd.pedidos, p[0]);
+      if (pedido.status !== 'pendente')
+        throw erro(409, 'CONFLITO', 'Esse pedido já foi analisado.');
+      pedido.status = 'recusado';
+      pedido.analisado_em = iso(Date.now());
+      pedido.motivo_recusa = texto(corpo.motivo) || null;
+      anotar(bd, eu, 'pedido.recusar', pedido.nome_rp, pedido.motivo_recusa);
+      return pedido;
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/cargos\/(\d+)\/duplicar$/,
+    ({ bd, eu, p }) => {
+      exigir(bd, eu, 'cargos:criar');
+      const origem = achar(bd.cargos, p[0]);
+      const novo = {
+        id: bd.proximo++,
+        nome: `${origem.nome} (cópia)`.slice(0, 40),
+        ordem: Math.max(...bd.cargos.map((c) => c.ordem)) + 1,
+        escopos: origem.escopos.filter((e) => escoposDe(bd, eu).includes(e)),
+      };
+      if (!novo.escopos.includes('ponto:bater')) novo.escopos.unshift('ponto:bater');
+      bd.cargos.push(novo);
+      anotar(bd, eu, 'cargo.duplicar', origem.nome, novo.nome);
+      return { ...novo, membros: 0 };
+    },
+  ],
+  [
+    'GET',
+    /^\/api\/ponto\/relatorio$/,
+    ({ bd, eu, busca }) => {
+      exigir(bd, eu, 'ponto:relatorio');
+      const por = new Map();
+      let minutos = 0;
+      for (const p of bd.pontos) {
+        if (busca.de && p.entrada < busca.de) continue;
+        if (busca.ate && p.entrada > busca.ate) continue;
+        const m = bd.membros.find((x) => x.id === p.membro_id);
+        if (!m) continue;
+        const linha = por.get(m.id) || {
+          membro_id: m.id,
+          nome: m.nome,
+          cargo: cargoDe(bd, m).nome,
+          grupo: m.exercito || null,
+          minutos: 0,
+          registros: 0,
+        };
+        linha.minutos += minutosDe(p);
+        linha.registros += 1;
+        minutos += minutosDe(p);
+        por.set(m.id, linha);
+      }
+      return {
+        de: busca.de || null,
+        ate: busca.ate || null,
+        minutos,
+        itens: [...por.values()].sort((a, b) => b.minutos - a.minutos),
+      };
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/ponto\/(\d+)\/encerrar$/,
+    ({ bd, eu, p }) => {
+      exigir(bd, eu, 'ponto:encerrar');
+      const ponto = achar(bd.pontos, p[0]);
+      if (ponto.saida) throw erro(409, 'CONFLITO', 'Esse serviço já foi encerrado.');
+      ponto.saida = iso(Date.now());
+      const m = bd.membros.find((x) => x.id === ponto.membro_id);
+      anotar(bd, eu, 'ponto.encerrar', m?.nome || 'membro');
+      return {
+        id: ponto.id,
+        entrada: ponto.entrada,
+        saida: ponto.saida,
+        minutos: minutosDe(ponto),
+      };
+    },
+  ],
+  [
+    'PATCH',
+    /^\/api\/ponto\/(\d+)$/,
+    ({ bd, eu, corpo, p }) => {
+      exigir(bd, eu, 'ponto:corrigir');
+      const ponto = achar(bd.pontos, p[0]);
+      ponto.entrada = corpo.entrada;
+      ponto.saida = corpo.saida || null;
+      const m = bd.membros.find((x) => x.id === ponto.membro_id);
+      anotar(bd, eu, 'ponto.corrigir', m?.nome || 'membro');
+      return {
+        id: ponto.id,
+        membro: { id: m.id, nome: m.nome },
+        entrada: ponto.entrada,
+        saida: ponto.saida,
+        minutos: minutosDe(ponto),
+      };
+    },
+  ],
+  [
+    'POST',
+    /^\/api\/formularios\/([a-z0-9-]+)\/duplicar$/,
+    ({ bd, eu, p }) => {
+      exigir(bd, eu, 'formularios:criar');
+      const original = achar(bd.formularios, p[0]);
+      const novo = {
+        ...structuredClone(original),
+        id: codigoDoTitulo(bd, `${original.titulo} (cópia)`),
+        titulo: `${original.titulo} (cópia)`.slice(0, 80),
+        ativo: false,
+      };
+      bd.formularios.push(novo);
+      return novo;
+    },
+  ],
+  [
+    'PATCH',
+    /^\/api\/formularios\/([a-z0-9-]+)\/situacao$/,
+    ({ bd, eu, corpo, p }) => {
+      exigir(bd, eu, 'formularios:publicar');
+      const f = achar(bd.formularios, p[0]);
+      f.ativo = Boolean(corpo.ativo);
+      return f;
+    },
+  ],
+  [
+    'GET',
+    /^\/api\/respostas\/exportar$/,
+    ({ bd, eu }) => {
+      exigir(bd, eu, 'formularios:exportar');
+      return { itens: [...bd.respostas].sort((a, b) => b.enviada_em.localeCompare(a.enviada_em)) };
+    },
+  ],
+  [
+    'GET',
+    /^\/api\/painel\/auditoria$/,
+    ({ bd, eu }) => {
+      exigir(bd, eu, 'auditoria:ver');
+      return { itens: bd.auditoria || [] };
+    },
+  ],
   [
     'GET',
     /^\/api\/painel\/resumo$/,
@@ -1280,8 +1676,15 @@ const ROTAS = [
         respostas_pendentes: pode.includes('formularios:avaliar')
           ? bd.respostas.filter((r) => r.status === 'pendente').length
           : null,
-        pedidos_pendentes: pode.includes('membros:cadastrar')
+        pedidos_pendentes: pode.includes('pedidos:ver')
           ? (bd.pedidos || []).filter((p) => p.status === 'pendente').length
+          : null,
+        sem_grupo: pode.includes('membros:ver')
+          ? bd.membros.filter((m) => !m.exercito).length
+          : null,
+        servico_longo: pode.includes('ponto:ver_todos')
+          ? bd.pontos.filter((x) => !x.saida && Date.now() - Date.parse(x.entrada) > 8 * HORA)
+              .length
           : null,
         servico_por_dia,
         membros_por_cargo: [...bd.cargos]
@@ -1290,6 +1693,15 @@ const ROTAS = [
             cargo: c.nome,
             total: bd.membros.filter((m) => m.cargo_id === c.id).length,
           })),
+        membros_por_grupo: [
+          ['targaryen', 'Targaryen'],
+          ['mantos_dourados', 'Mantos Dourados'],
+          ['mantos_brancos', 'Mantos Brancos'],
+          ['nobres', 'Nobres'],
+        ].map(([id, nome]) => ({
+          cargo: nome,
+          total: bd.membros.filter((m) => m.exercito === id).length,
+        })),
         membros_por_semana,
       };
     },

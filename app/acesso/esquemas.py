@@ -110,6 +110,8 @@ class MembroDoPainel(BaseModel):
     cargo: CargoResumido
     desde: datetime
     em_servico: bool
+    usuario: str
+    observacao: str | None = None
 
 
 class ListaDeMembrosDoPainel(BaseModel):

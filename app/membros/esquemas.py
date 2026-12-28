@@ -1,9 +1,11 @@
 """O que entra e o que sai nas operações de membros e cargos."""
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
+from app.acesso.esquemas import Discord
 from app.contas.esquemas import (
     CargoResumido,
     Entrada,
@@ -24,6 +26,34 @@ class NovoMembro(Entrada):
 
 
 class MudancaDeCargo(Entrada):
+    cargo_id: IdRecebido
+
+
+class MudancaDeDados(Entrada):
+    nome: Nome | None = None
+    usuario: Usuario | None = None
+    discord: Discord | None = None
+    limpar_discord: bool = False
+
+    @model_validator(mode="after")
+    def com_alguma_mudanca(self):
+        if (
+            self.nome is None
+            and self.usuario is None
+            and self.discord is None
+            and not self.limpar_discord
+        ):
+            raise ValueError("Mande o nome, o usuário ou o Discord")
+        return self
+
+
+class MudancaDeNota(Entrada):
+    observacao: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = (
+        None
+    )
+
+
+class Reativacao(Entrada):
     cargo_id: IdRecebido
 
 
@@ -69,3 +99,16 @@ class MembroCadastrado(MembroPublico):
 class CargoCompleto(CargoResumido):
     escopos: list[str]
     membros: int
+
+
+class MembroDesligado(BaseModel):
+    id: int
+    nome: str
+    usuario: str
+    cargo: CargoResumido
+    exercito: str | None
+    desligado_em: datetime
+
+
+class ListaDeDesligados(BaseModel):
+    itens: list[MembroDesligado]

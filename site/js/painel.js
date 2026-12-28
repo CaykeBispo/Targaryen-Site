@@ -23,6 +23,7 @@ import { config } from './config.js';
 import {
   escopos as catalogoDeEscopos,
   exercitos,
+  gruposDeEscopos,
   iconesDeFormulario,
   nomeDoExercito,
   recrutas,
@@ -34,39 +35,87 @@ import { colunas, linha, barras, verEmTabela } from './graficos.js';
 // segurar: a tela aberta responde se há algo sem salvar, para não perder ao trocar de tela.
 const estado = { sessao: null, aoSair: [], segurar: null };
 const pode = (escopo) => estado.sessao.escopos.includes(escopo);
+const podeAlgum = (...escopos) => escopos.some(pode);
 // O servidor recusa mexer em quem está acima na hierarquia; aqui só se esconde o botão.
 const alcanca = (cargo) => cargo.ordem >= estado.sessao.membro.cargo.ordem;
+const FORMULARIOS_DA_CASA = [
+  'formularios:criar',
+  'formularios:editar',
+  'formularios:publicar',
+  'formularios:apagar',
+];
+const CARGOS_DA_CASA = [
+  'cargos:criar',
+  'cargos:editar',
+  'cargos:permissoes',
+  'cargos:ordenar',
+  'cargos:apagar',
+];
+const NOTICIAS_DA_CASA = ['noticias:criar', 'noticias:editar', 'noticias:apagar'];
 
 const VISTAS = [
-  { id: 'visao', rotulo: 'Visão geral', icone: 'grafico', desenhar: vistaVisao },
-  { id: 'ponto', rotulo: 'Ponto', icone: 'ampulheta', escopo: 'ponto:bater', desenhar: vistaPonto },
-  { id: 'membros', rotulo: 'Membros', icone: 'pessoas', desenhar: vistaMembros },
-  { id: 'estrategias', rotulo: 'Estratégias', icone: 'mapa', desenhar: abrirEstrategias },
+  { id: 'visao', rotulo: 'Visão geral', icone: 'grafico', grupo: 'Casa', desenhar: vistaVisao },
+  {
+    id: 'ponto',
+    rotulo: 'Ponto',
+    icone: 'ampulheta',
+    grupo: 'Casa',
+    escopo: 'ponto:bater',
+    desenhar: vistaPonto,
+  },
+  {
+    id: 'relatorio',
+    rotulo: 'Relatório de serviço',
+    icone: 'grafico',
+    grupo: 'Casa',
+    escopo: 'ponto:relatorio',
+    desenhar: vistaRelatorio,
+  },
+  { id: 'membros', rotulo: 'Membros', icone: 'pessoas', grupo: 'Pessoas', desenhar: vistaMembros },
+  {
+    id: 'desligados',
+    rotulo: 'Desligados',
+    icone: 'pessoas',
+    grupo: 'Pessoas',
+    escopo: 'membros:reativar',
+    desenhar: vistaDesligados,
+  },
   {
     id: 'pedidos',
     rotulo: 'Pedidos de acesso',
     icone: 'pergaminho',
-    escopo: 'membros:cadastrar',
+    grupo: 'Pessoas',
+    escopo: 'pedidos:ver',
     desenhar: vistaPedidos,
   },
   {
     id: 'cargos',
-    rotulo: 'Cargos e permissões',
+    rotulo: 'Cargos e papéis',
     icone: 'chave',
-    escopo: 'cargos:gerenciar',
+    grupo: 'Cargos',
+    escopo: CARGOS_DA_CASA,
     desenhar: vistaCargos,
+  },
+  {
+    id: 'estrategias',
+    rotulo: 'Estratégias',
+    icone: 'mapa',
+    grupo: 'Conteúdo',
+    desenhar: abrirEstrategias,
   },
   {
     id: 'formularios',
     rotulo: 'Montar formulários',
     icone: 'pena',
-    escopo: 'formularios:gerenciar',
+    grupo: 'Conteúdo',
+    escopo: FORMULARIOS_DA_CASA,
     desenhar: vistaFormularios,
   },
   {
     id: 'respostas',
     rotulo: 'Formulários recebidos',
     icone: 'caixa',
+    grupo: 'Conteúdo',
     escopo: 'formularios:avaliar',
     desenhar: vistaRespostas,
   },
@@ -74,10 +123,50 @@ const VISTAS = [
     id: 'noticias',
     rotulo: 'Notícias',
     icone: 'pergaminho',
-    escopo: 'noticias:publicar',
+    grupo: 'Conteúdo',
+    escopo: NOTICIAS_DA_CASA,
     desenhar: vistaNoticias,
   },
+  {
+    id: 'auditoria',
+    rotulo: 'Auditoria',
+    icone: 'olho',
+    grupo: 'Casa',
+    escopo: 'auditoria:ver',
+    desenhar: vistaAuditoria,
+  },
 ];
+
+const NOMES_DE_ACAO = {
+  'membro.cadastrar': 'Cadastrou membro',
+  'membro.senha': 'Gerou senha',
+  'membro.cargo': 'Mudou cargo',
+  'membro.desligar': 'Desligou membro',
+  'membro.dados': 'Corrigiu dados',
+  'membro.nota': 'Atualizou nota',
+  'membro.reativar': 'Reativou membro',
+  'membro.sessoes': 'Encerrou sessões',
+  'membro.grupo': 'Mudou grupo',
+  'pedido.liberar': 'Liberou pedido',
+  'pedido.recusar': 'Recusou pedido',
+  'cargo.criar': 'Criou cargo',
+  'cargo.renomear': 'Renomeou cargo',
+  'cargo.permissoes': 'Mudou permissões',
+  'cargo.apagar': 'Apagou cargo',
+  'cargo.duplicar': 'Duplicou cargo',
+  'ponto.encerrar': 'Encerrou serviço',
+  'ponto.corrigir': 'Corrigiu ponto',
+  'formulario.criar': 'Criou formulário',
+  'formulario.duplicar': 'Duplicou formulário',
+  'formulario.editar': 'Editou formulário',
+  'formulario.publicar': 'Abriu formulário',
+  'formulario.fechar': 'Fechou formulário',
+  'formulario.apagar': 'Apagou formulário',
+  'formulario.avaliar': 'Avaliou formulário',
+  'noticia.criar': 'Publicou notícia',
+  'noticia.editar': 'Corrigiu notícia',
+  'noticia.apagar': 'Apagou notícia',
+};
 
 // ---------- Peças ----------
 let torradas;
@@ -155,7 +244,6 @@ function campo(id, rotulo, entrada, ajuda) {
   );
 }
 
-// Formulário dentro de janela: mostra "Salvando…", erros por campo e erro geral.
 function formularioDeJanela({
   campos,
   rotulo,
@@ -215,7 +303,6 @@ function formularioDeJanela({
   return form;
 }
 
-// Troca da própria senha: na janela do menu e, com a senha provisória, na abertura do painel.
 function formularioDeSenha({ provisoria, ...resto }) {
   const senha = (nome, preenchimento) =>
     h('input', {
@@ -254,7 +341,6 @@ function formularioDeSenha({ provisoria, ...resto }) {
   });
 }
 
-// O servidor mostra a senha provisória uma vez só; depois guarda apenas o resumo dela.
 function mostrarSenhaProvisoria(membro, usuario) {
   const textoDeAcesso = `Usuário: ${usuario}\nSenha provisória: ${membro.senha_provisoria}`;
   janela(`Acesso de ${membro.nome}`, (fechar) => [
@@ -310,7 +396,6 @@ function quadro(titulo, sub, ...filhos) {
 }
 
 function tabela(colunasDaTabela, linhas, vazio) {
-  // `vazio` é a frase, ou o dragão dormindo já montado.
   if (!linhas.length) return vazio.nodeType ? vazio : h('p', { class: 'estado' }, vazio);
   return h(
     'table',
@@ -354,6 +439,37 @@ function tabela(colunasDaTabela, linhas, vazio) {
 
 const diaEHora = (isoTexto) => `${dataCurta(isoTexto)} às ${hora(isoTexto)}`;
 
+function baixarCsv(nome, cabeca, linhas) {
+  const cel = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+  const texto = `\uFEFF${[cabeca, ...linhas].map((l) => l.map(cel).join(';')).join('\n')}`;
+  const url = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
+  const a = h('a', { href: url, download: nome });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function paraLocal(isoTexto) {
+  const d = new Date(isoTexto);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function deLocal(valor) {
+  return new Date(valor).toISOString();
+}
+
+function inicioDoDiaIso(diasAtras = 0) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - diasAtras);
+  return d.toISOString();
+}
+
+function vistaPermitida(vista) {
+  if (!vista.escopo) return true;
+  return Array.isArray(vista.escopo) ? vista.escopo.some(pode) : pode(vista.escopo);
+}
+
 // ---------- Visão geral ----------
 function vistaVisao(alvo) {
   carregar(
@@ -383,12 +499,49 @@ function vistaVisao(alvo) {
       });
       const primeiraSemana = r.membros_por_semana[0]?.total ?? r.membros;
       const chegaram = r.membros - primeiraSemana;
+      const pendencias = [
+        r.pedidos_pendentes
+          ? h(
+              'a',
+              { class: 'atalho', href: '#/pedidos' },
+              `${r.pedidos_pendentes} ${r.pedidos_pendentes === 1 ? 'pedido de acesso' : 'pedidos de acesso'}`,
+            )
+          : null,
+        r.respostas_pendentes
+          ? h(
+              'a',
+              { class: 'atalho', href: '#/respostas' },
+              `${r.respostas_pendentes} ${r.respostas_pendentes === 1 ? 'formulário aguardando' : 'formulários aguardando'}`,
+            )
+          : null,
+        r.sem_grupo
+          ? h(
+              'a',
+              { class: 'atalho', href: '#/membros' },
+              `${r.sem_grupo} ${r.sem_grupo === 1 ? 'membro sem grupo' : 'membros sem grupo'}`,
+            )
+          : null,
+        r.servico_longo
+          ? h(
+              'a',
+              { class: 'atalho', href: '#/ponto' },
+              `${r.servico_longo} ${r.servico_longo === 1 ? 'serviço aberto' : 'serviços abertos'} há mais de 8 horas`,
+            )
+          : null,
+      ].filter(Boolean);
 
       return [
         cabecalho(
           'Visão geral',
           `Olá, ${estado.sessao.membro.nome}. Isto é o que acontece na casa agora.`,
         ),
+        pendencias.length
+          ? quadro(
+              'Precisa de atenção',
+              'Atalhos para o que está parado.',
+              h('div', { class: 'atalhos' }, pendencias),
+            )
+          : null,
         h(
           'dl',
           { class: 'numeros' },
@@ -478,13 +631,18 @@ function vistaVisao(alvo) {
             barras(r.membros_por_cargo.map((c) => ({ rotulo: c.cargo, valor: c.total }))),
           ),
           quadro(
-            'Membros na família',
-            'Total ao fim de cada semana, últimas 8 semanas',
-            graficoFamilia,
-            verEmTabela(
-              ['Semana até', 'Membros'],
-              r.membros_por_semana.map((s) => [dataCurta(s.ate), s.total]),
-            ),
+            'Membros por grupo',
+            'Targaryen, Mantos e Nobres',
+            barras((r.membros_por_grupo || []).map((c) => ({ rotulo: c.cargo, valor: c.total }))),
+          ),
+        ),
+        quadro(
+          'Membros na família',
+          'Total ao fim de cada semana, últimas 8 semanas',
+          graficoFamilia,
+          verEmTabela(
+            ['Semana até', 'Membros'],
+            r.membros_por_semana.map((s) => [dataCurta(s.ate), s.total]),
           ),
         ),
       ];
@@ -545,6 +703,43 @@ function vistaPonto(alvo) {
       }
     });
 
+    const acoesDoRegistro = (p) => {
+      const botoes = [];
+      if (pode('ponto:encerrar') && !p.saida)
+        botoes.push(
+          h(
+            'button',
+            {
+              class: 'botao botao--fio botao--menor',
+              type: 'button',
+              onclick: async () => {
+                try {
+                  await api(`/api/ponto/${p.id}/encerrar`, { metodo: 'POST' });
+                  avisar(`Serviço de ${p.membro.nome} encerrado.`);
+                  ir();
+                } catch (falha) {
+                  avisar(mensagemDeErro(falha), 'erro');
+                }
+              },
+            },
+            'Encerrar',
+          ),
+        );
+      if (pode('ponto:corrigir'))
+        botoes.push(
+          h(
+            'button',
+            {
+              class: 'botao botao--quieto botao--menor',
+              type: 'button',
+              onclick: () => corrigirPonto(p),
+            },
+            'Corrigir',
+          ),
+        );
+      return botoes.length ? h('div', { class: 'tabela__acoes' }, botoes) : '—';
+    };
+
     const linhasDe = (itens, comNome) =>
       itens.map((p) => [
         ...(comNome ? [p.membro.nome] : []),
@@ -552,6 +747,7 @@ function vistaPonto(alvo) {
         hora(p.entrada),
         p.saida ? hora(p.saida) : h('span', { class: 'brasa' }, 'Em serviço'),
         duracao(p.minutos),
+        ...(comNome && podeAlgum('ponto:encerrar', 'ponto:corrigir') ? [acoesDoRegistro(p)] : []),
       ]);
     const colunasPonto = [
       { nome: 'Dia' },
@@ -601,26 +797,43 @@ function vistaPonto(alvo) {
         h('option', { value: 'todos' }, 'Todos os membros'),
         membros.itens.map((m) => h('option', { value: m.id }, m.nome)),
       );
+      const de = h('input', { type: 'date', id: 'ponto-de' });
+      const ate = h('input', { type: 'date', id: 'ponto-ate' });
       const listar = () =>
         carregar(
           corpo,
-          () => api('/api/ponto', { busca: { membro_id: escolha.value } }),
+          () =>
+            api('/api/ponto', {
+              busca: {
+                membro_id: escolha.value,
+                de: de.value ? new Date(`${de.value}T00:00:00`).toISOString() : null,
+                ate: ate.value ? new Date(`${ate.value}T23:59:59`).toISOString() : null,
+              },
+            }),
           (r) =>
             tabela(
-              [{ nome: 'Membro' }, ...colunasPonto],
+              [
+                { nome: 'Membro' },
+                ...colunasPonto,
+                ...(podeAlgum('ponto:encerrar', 'ponto:corrigir') ? [{ nome: 'Ações' }] : []),
+              ],
               linhasDe(r.itens, true),
               'Nenhum registro de ponto para este filtro.',
             ),
         );
       escolha.addEventListener('change', listar);
+      de.addEventListener('change', listar);
+      ate.addEventListener('change', listar);
       partes.push(
         quadro(
           'Registros da casa',
-          'Os 40 mais recentes',
+          'Filtre por pessoa e por dia. Sem data, aparecem os 40 mais recentes.',
           h(
             'div',
             { class: 'ferramentas' },
             h('div', { class: 'campo' }, h('label', { for: 'filtro-ponto' }, 'Membro'), escolha),
+            h('div', { class: 'campo' }, h('label', { for: 'ponto-de' }, 'De'), de),
+            h('div', { class: 'campo' }, h('label', { for: 'ponto-ate' }, 'Até'), ate),
           ),
           corpo,
         ),
@@ -631,12 +844,133 @@ function vistaPonto(alvo) {
   });
 }
 
+function corrigirPonto(p) {
+  janela(`Corrigir ponto de ${p.membro.nome}`, (fechar) =>
+    formularioDeJanela({
+      fechar,
+      rotulo: 'Salvar correção',
+      campos: [
+        campo(
+          'p-entrada',
+          'Entrada',
+          h('input', { type: 'datetime-local', name: 'entrada', value: paraLocal(p.entrada) }),
+        ),
+        campo(
+          'p-saida',
+          'Saída',
+          h('input', {
+            type: 'datetime-local',
+            name: 'saida',
+            value: p.saida ? paraLocal(p.saida) : '',
+          }),
+          'Deixe em branco para manter o serviço aberto.',
+        ),
+      ],
+      enviar: async (form) => {
+        await api(`/api/ponto/${p.id}`, {
+          metodo: 'PATCH',
+          corpo: {
+            entrada: deLocal(form.elements.entrada.value),
+            saida: form.elements.saida.value ? deLocal(form.elements.saida.value) : null,
+          },
+        });
+        avisar('Ponto corrigido.');
+        ir();
+      },
+    }),
+  );
+}
+
+function vistaRelatorio(alvo) {
+  const de = h('input', { type: 'date', id: 'rel-de' });
+  const ate = h('input', { type: 'date', id: 'rel-ate' });
+  const corpo = h('div', {});
+  const listar = () =>
+    carregar(
+      corpo,
+      () =>
+        api('/api/ponto/relatorio', {
+          busca: {
+            de: de.value ? new Date(`${de.value}T00:00:00`).toISOString() : inicioDoDiaIso(6),
+            ate: ate.value ? new Date(`${ate.value}T23:59:59`).toISOString() : null,
+          },
+        }),
+      (r) => [
+        h('p', { class: 'quadro__sub' }, `Total no período: ${duracao(r.minutos)}`),
+        tabela(
+          [
+            { nome: 'Membro' },
+            { nome: 'Cargo' },
+            { nome: 'Grupo' },
+            { nome: 'Registros', direita: true },
+            { nome: 'Serviço', direita: true },
+          ],
+          r.itens.map((i) => [
+            i.nome,
+            i.cargo,
+            nomeDoExercito(i.grupo),
+            numero(i.registros),
+            duracao(i.minutos),
+          ]),
+          'Nenhum serviço neste período.',
+        ),
+        r.itens.length
+          ? h(
+              'button',
+              {
+                class: 'botao botao--fio',
+                type: 'button',
+                onclick: () =>
+                  baixarCsv(
+                    'relatorio-de-servico.csv',
+                    ['Membro', 'Cargo', 'Grupo', 'Registros', 'Minutos'],
+                    r.itens.map((i) => [
+                      i.nome,
+                      i.cargo,
+                      nomeDoExercito(i.grupo),
+                      i.registros,
+                      i.minutos,
+                    ]),
+                  ),
+              },
+              'Baixar planilha',
+            )
+          : null,
+      ],
+    );
+  de.addEventListener('change', listar);
+  ate.addEventListener('change', listar);
+  alvo.replaceChildren(
+    cabecalho(
+      'Relatório de serviço',
+      'Horas somadas por pessoa. Sem data, valem os últimos 7 dias.',
+    ),
+    h(
+      'section',
+      { class: 'quadro' },
+      h(
+        'div',
+        { class: 'ferramentas' },
+        h('div', { class: 'campo' }, h('label', { for: 'rel-de' }, 'De'), de),
+        h('div', { class: 'campo' }, h('label', { for: 'rel-ate' }, 'Até'), ate),
+      ),
+      corpo,
+    ),
+  );
+  listar();
+}
+
 // ---------- Membros ----------
 function vistaMembros(alvo) {
+  const fichaId = location.hash.split('/')[2];
+  if (fichaId) {
+    vistaFicha(alvo, Number(fichaId));
+    return;
+  }
   carregar(
     alvo,
     async () => {
-      const lista = pode('membros:cadastrar') ? '/api/painel/membros' : '/api/membros';
+      const lista = pode('membros:ver') ? '/api/painel/membros' : '/api/membros';
       const [membros, cargos] = await Promise.all([api(lista), api('/api/cargos')]);
       return { membros: membros.itens, cargos: cargos.itens };
     },
@@ -648,141 +982,37 @@ function vistaMembros(alvo) {
         h('option', { value: '' }, 'Todos os cargos'),
         cargos.map((c) => h('option', { value: c.id }, c.nome)),
       );
+      const grupo = h(
+        'select',
+        { id: 'filtro-grupo' },
+        h('option', { value: '' }, 'Todos os grupos'),
+        Object.entries(exercitos).map(([id, nome]) => h('option', { value: id }, nome)),
+        h('option', { value: 'sem' }, 'Ainda sem grupo'),
+      );
+      const servico = h(
+        'select',
+        { id: 'filtro-servico' },
+        h('option', { value: '' }, 'Qualquer serviço'),
+        h('option', { value: 'sim' }, 'Em serviço'),
+        h('option', { value: 'nao' }, 'Fora de serviço'),
+      );
       const corpo = h('div', {});
       const contagem = h('p', { class: 'quadro__sub', 'aria-live': 'polite' });
-      const opcoesDeCargo = (atual) =>
-        cargos.map((c) => h('option', { value: c.id, selected: c.id === atual }, c.nome));
-
-      function mudarExercito(m) {
-        janela(`Grupo de ${m.nome}`, (fechar) =>
-          formularioDeJanela({
-            fechar,
-            rotulo: 'Salvar grupo',
-            campos: [
-              campo(
-                'm-exercito',
-                'Grupo',
-                h(
-                  'select',
-                  { name: 'exercito' },
-                  h('option', { value: '' }, 'Ainda sem grupo'),
-                  Object.entries(exercitos).map(([id, nome]) =>
-                    h('option', { value: id, selected: m.exercito === id }, nome),
-                  ),
-                ),
-                'A pessoa não troca o próprio grupo. A correção fica registrada.',
-              ),
-            ],
-            enviar: async (form) => {
-              await api(`/api/membros/${m.id}/exercito`, {
-                metodo: 'PATCH',
-                corpo: { exercito: form.elements.exercito.value || null },
-              });
-              avisar(`Grupo de ${m.nome} atualizado.`);
-              ir();
-            },
-          }),
-        );
-      }
-
-      function ficha(m) {
-        janela(m.nome, () =>
-          h(
-            'dl',
-            { class: 'ficha' },
-            h('div', {}, h('dt', {}, 'Nome no RP'), h('dd', {}, m.nome)),
-            h('div', {}, h('dt', {}, 'Cargo'), h('dd', {}, m.cargo.nome)),
-            h('div', {}, h('dt', {}, 'Grupo'), h('dd', {}, nomeDoExercito(m.exercito))),
-            pode('membros:cadastrar')
-              ? h('div', {}, h('dt', {}, 'Discord'), h('dd', {}, m.discord || 'Não informado'))
-              : null,
-            pode('membros:cadastrar')
-              ? h(
-                  'div',
-                  {},
-                  h('dt', {}, 'Entrada'),
-                  h(
-                    'dd',
-                    {},
-                    m.origem === 'pedido_acesso'
-                      ? 'Juramento e liberação'
-                      : 'Cadastro do administrador',
-                  ),
-                )
-              : null,
-          ),
-        );
-      }
-
-      function mudarCargo(m) {
-        janela(`Cargo de ${m.nome}`, (fechar) =>
-          formularioDeJanela({
-            fechar,
-            rotulo: 'Salvar cargo',
-            campos: [
-              campo(
-                'm-cargo',
-                'Cargo',
-                h('select', { name: 'cargo_id' }, opcoesDeCargo(m.cargo.id)),
-                'As permissões mudam junto com o cargo.',
-              ),
-            ],
-            enviar: async (form) => {
-              await api(`/api/membros/${m.id}`, {
-                metodo: 'PATCH',
-                corpo: { cargo_id: Number(form.elements.cargo_id.value) },
-              });
-              avisar(`Cargo de ${m.nome} atualizado.`);
-              ir();
-            },
-          }),
-        );
-      }
-
-      async function gerarSenha(m) {
-        if (
-          !(await confirmar(
-            `Gerar senha nova para ${m.nome}?`,
-            'A senha atual deixa de valer e a pessoa sai de todos os aparelhos. O site mostra uma senha provisória para você passar a ela.',
-            'Gerar senha',
-          ))
-        )
-          return;
-        try {
-          const r = await api(`/api/membros/${m.id}/senha`, { metodo: 'POST' });
-          mostrarSenhaProvisoria({ nome: m.nome, senha_provisoria: r.senha_provisoria }, r.usuario);
-        } catch (falha) {
-          avisar(mensagemDeErro(falha), 'erro');
-        }
-      }
-
-      async function remover(m) {
-        if (
-          !(await confirmar(
-            `Remover ${m.nome}?`,
-            `${m.nome} sai da casa e perde o acesso ao painel na hora. Os registros de ponto continuam no histórico.`,
-            'Remover da casa',
-          ))
-        )
-          return;
-        try {
-          await api(`/api/membros/${m.id}`, { metodo: 'DELETE' });
-          avisar(`${m.nome} foi removido da casa.`);
-          ir();
-        } catch (falha) {
-          avisar(mensagemDeErro(falha), 'erro');
-        }
-      }
 
       function listar() {
         const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
-        const visiveis = membros.filter(
-          (m) =>
-            (!termo || m.nome.toLocaleLowerCase('pt-BR').includes(termo)) &&
-            (!filtro.value || String(m.cargo.id) === filtro.value),
-        );
+        const visiveis = membros.filter((m) => {
+          const texto = `${m.nome} ${m.discord || ''} ${m.usuario || ''}`.toLocaleLowerCase(
+            'pt-BR',
+          );
+          return (
+            (!termo || texto.includes(termo)) &&
+            (!filtro.value || String(m.cargo.id) === filtro.value) &&
+            (!grupo.value || (grupo.value === 'sem' ? !m.exercito : m.exercito === grupo.value)) &&
+            (!servico.value || (servico.value === 'sim' ? m.em_servico : !m.em_servico))
+          );
+        });
         contagem.textContent = `${numero(visiveis.length)} de ${numero(membros.length)} ${membros.length === 1 ? 'membro' : 'membros'}`;
-        const comAcoes = ['membros:cadastrar', 'membros:editar', 'membros:remover'].some(pode);
         corpo.replaceChildren(
           tabela(
             [
@@ -791,18 +1021,9 @@ function vistaMembros(alvo) {
               { nome: 'Grupo' },
               { nome: 'Na casa desde' },
               { nome: 'Serviço' },
-              ...(comAcoes ? [{ nome: 'Ações', direita: true }] : []),
             ],
             visiveis.map((m) => [
-              h(
-                'button',
-                {
-                  class: 'botao botao--quieto botao--menor',
-                  type: 'button',
-                  onclick: () => ficha(m),
-                },
-                m.nome,
-              ),
+              h('a', { href: `#/membros/${m.id}` }, m.nome),
               m.cargo.nome,
               nomeDoExercito(m.exercito),
               data(m.desde),
@@ -811,79 +1032,17 @@ function vistaMembros(alvo) {
                 { class: m.em_servico ? 'brasa' : 'brasa brasa--apagada' },
                 m.em_servico ? 'Em serviço' : 'Fora',
               ),
-              ...(comAcoes
-                ? [
-                    h(
-                      'div',
-                      { class: 'tabela__acoes' },
-                      pode('membros:cadastrar') &&
-                        m.id !== estado.sessao.membro.id &&
-                        alcanca(m.cargo)
-                        ? h(
-                            'button',
-                            {
-                              class: 'botao-icone',
-                              type: 'button',
-                              'aria-label': `Gerar senha nova para ${m.nome}`,
-                              title: 'Gerar senha nova',
-                              onclick: () => gerarSenha(m),
-                            },
-                            icone('chave'),
-                          )
-                        : null,
-                      pode('membros:editar') && alcanca(m.cargo)
-                        ? h(
-                            'button',
-                            {
-                              class: 'botao-icone',
-                              type: 'button',
-                              'aria-label': `Mudar o cargo de ${m.nome}`,
-                              title: 'Mudar cargo',
-                              onclick: () => mudarCargo(m),
-                            },
-                            icone('lapis'),
-                          )
-                        : null,
-                      pode('membros:editar') && alcanca(m.cargo)
-                        ? h(
-                            'button',
-                            {
-                              class: 'botao-icone',
-                              type: 'button',
-                              'aria-label': `Mudar o grupo de ${m.nome}`,
-                              title: 'Mudar grupo',
-                              onclick: () => mudarExercito(m),
-                            },
-                            icone('escudo'),
-                          )
-                        : null,
-                      pode('membros:remover') &&
-                        m.id !== estado.sessao.membro.id &&
-                        alcanca(m.cargo)
-                        ? h(
-                            'button',
-                            {
-                              class: 'botao-icone',
-                              type: 'button',
-                              'aria-label': `Remover ${m.nome}`,
-                              title: 'Remover',
-                              onclick: () => remover(m),
-                            },
-                            icone('lixeira'),
-                          )
-                        : null,
-                    ),
-                  ]
-                : []),
             ]),
             membros.length
-              ? 'Nenhum membro com esse nome ou cargo. Limpe a busca para ver todos.'
+              ? 'Nenhum membro com esse filtro. Limpe a busca para ver todos.'
               : 'A casa ainda não tem membros. Cadastre o primeiro.',
           ),
         );
       }
       busca.addEventListener('input', listar);
       filtro.addEventListener('change', listar);
+      grupo.addEventListener('change', listar);
+      servico.addEventListener('change', listar);
       listar();
 
       const cadastrar = pode('membros:cadastrar')
@@ -926,7 +1085,17 @@ function vistaMembros(alvo) {
                       campo(
                         'n-cargo',
                         'Cargo',
-                        h('select', { name: 'cargo_id' }, opcoesDeCargo(cargos.at(-1)?.id)),
+                        h(
+                          'select',
+                          { name: 'cargo_id' },
+                          cargos.map((c) =>
+                            h(
+                              'option',
+                              { value: c.id, selected: c.id === cargos.at(-1)?.id },
+                              c.nome,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                     enviar: async (form) => {
@@ -953,7 +1122,7 @@ function vistaMembros(alvo) {
         : null;
 
       return [
-        cabecalho('Membros', 'Quem faz parte da família e em que cargo.', cadastrar),
+        cabecalho('Membros', 'Quem faz parte da família, em que cargo e em que grupo.', cadastrar),
         h(
           'section',
           { class: 'quadro' },
@@ -961,19 +1130,430 @@ function vistaMembros(alvo) {
           h(
             'div',
             { class: 'ferramentas' },
-            h(
-              'div',
-              { class: 'campo' },
-              h('label', { for: 'busca-membro' }, 'Buscar por nome'),
-              busca,
-            ),
+            h('div', { class: 'campo' }, h('label', { for: 'busca-membro' }, 'Buscar'), busca),
             h('div', { class: 'campo' }, h('label', { for: 'filtro-cargo' }, 'Cargo'), filtro),
+            h('div', { class: 'campo' }, h('label', { for: 'filtro-grupo' }, 'Grupo'), grupo),
+            h('div', { class: 'campo' }, h('label', { for: 'filtro-servico' }, 'Serviço'), servico),
           ),
           contagem,
           corpo,
+          pode('membros:ver')
+            ? h(
+                'button',
+                {
+                  class: 'botao botao--fio',
+                  type: 'button',
+                  onclick: () =>
+                    baixarCsv(
+                      'membros.csv',
+                      ['Nome', 'Usuário', 'Cargo', 'Grupo', 'Discord', 'Desde'],
+                      membros.map((m) => [
+                        m.nome,
+                        m.usuario || '',
+                        m.cargo.nome,
+                        nomeDoExercito(m.exercito),
+                        m.discord || '',
+                        m.desde,
+                      ]),
+                    ),
+                },
+                'Baixar planilha',
+              )
+            : null,
         ),
       ];
     },
+  );
+}
+
+function vistaFicha(alvo, id) {
+  carregar(
+    alvo,
+    async () => {
+      const lista = pode('membros:ver') ? '/api/painel/membros' : '/api/membros';
+      const [membros, cargos, pontos] = await Promise.all([
+        api(lista),
+        api('/api/cargos'),
+        pode('ponto:ver_todos') || id === estado.sessao.membro.id
+          ? api('/api/ponto', { busca: { membro_id: id } }).catch(() => ({ itens: [] }))
+          : Promise.resolve({ itens: [] }),
+      ]);
+      const membro = membros.itens.find((m) => m.id === id);
+      if (!membro) throw new ErroApi(404, 'NAO_ENCONTRADO', 'Esse membro não está na casa.');
+      return { membro, cargos: cargos.itens, pontos: pontos.itens };
+    },
+    ({ membro: m, cargos, pontos }) => {
+      const acoes = [];
+      if (pode('membros:editar_dados') && alcanca(m.cargo))
+        acoes.push(
+          h(
+            'button',
+            { class: 'botao botao--fio', type: 'button', onclick: () => editarDados(m) },
+            'Corrigir dados',
+          ),
+        );
+      if (pode('membros:editar_cargo') && alcanca(m.cargo))
+        acoes.push(
+          h(
+            'button',
+            { class: 'botao botao--fio', type: 'button', onclick: () => mudarCargo(m, cargos) },
+            'Mudar cargo',
+          ),
+        );
+      if (pode('membros:editar_grupo') && alcanca(m.cargo))
+        acoes.push(
+          h(
+            'button',
+            { class: 'botao botao--fio', type: 'button', onclick: () => mudarExercito(m) },
+            'Mudar grupo',
+          ),
+        );
+      if (pode('membros:resetar_senha') && m.id !== estado.sessao.membro.id && alcanca(m.cargo))
+        acoes.push(
+          h(
+            'button',
+            { class: 'botao botao--fio', type: 'button', onclick: () => gerarSenha(m) },
+            'Gerar senha',
+          ),
+        );
+      if (pode('sessoes:encerrar') && m.id !== estado.sessao.membro.id && alcanca(m.cargo))
+        acoes.push(
+          h(
+            'button',
+            { class: 'botao botao--fio', type: 'button', onclick: () => encerrarSessoes(m) },
+            'Encerrar sessões',
+          ),
+        );
+      if (pode('membros:notas') && alcanca(m.cargo))
+        acoes.push(
+          h(
+            'button',
+            { class: 'botao botao--fio', type: 'button', onclick: () => editarNota(m) },
+            'Nota interna',
+          ),
+        );
+      if (pode('membros:remover') && m.id !== estado.sessao.membro.id && alcanca(m.cargo))
+        acoes.push(
+          h(
+            'button',
+            { class: 'botao', type: 'button', onclick: () => remover(m) },
+            'Desligar da casa',
+          ),
+        );
+
+      return [
+        cabecalho(
+          m.nome,
+          `${m.cargo.nome} · ${nomeDoExercito(m.exercito)}`,
+          h('a', { class: 'botao botao--quieto', href: '#/membros' }, icone('voltar'), 'Voltar'),
+        ),
+        quadro(
+          'Ficha',
+          null,
+          h(
+            'dl',
+            { class: 'ficha' },
+            h('div', {}, h('dt', {}, 'Nome no RP'), h('dd', {}, m.nome)),
+            h('div', {}, h('dt', {}, 'Cargo'), h('dd', {}, m.cargo.nome)),
+            h('div', {}, h('dt', {}, 'Grupo'), h('dd', {}, nomeDoExercito(m.exercito))),
+            h('div', {}, h('dt', {}, 'Na casa desde'), h('dd', {}, data(m.desde))),
+            h(
+              'div',
+              {},
+              h('dt', {}, 'Serviço'),
+              h('dd', {}, m.em_servico ? 'Em serviço agora' : 'Fora de serviço'),
+            ),
+            pode('membros:ver')
+              ? h('div', {}, h('dt', {}, 'Usuário'), h('dd', {}, m.usuario || '—'))
+              : null,
+            pode('membros:ver')
+              ? h('div', {}, h('dt', {}, 'Discord'), h('dd', {}, m.discord || 'Não informado'))
+              : null,
+            pode('membros:ver')
+              ? h(
+                  'div',
+                  {},
+                  h('dt', {}, 'Entrada'),
+                  h(
+                    'dd',
+                    {},
+                    m.origem === 'pedido_acesso'
+                      ? 'Juramento e liberação'
+                      : 'Cadastro do administrador',
+                  ),
+                )
+              : null,
+            pode('membros:ver')
+              ? h('div', {}, h('dt', {}, 'Nota interna'), h('dd', {}, m.observacao || 'Nenhuma'))
+              : null,
+          ),
+          acoes.length ? h('div', { class: 'ficha__acoes' }, acoes) : null,
+        ),
+        pontos.length
+          ? quadro(
+              'Ponto recente',
+              null,
+              tabela(
+                [{ nome: 'Dia' }, { nome: 'Entrada' }, { nome: 'Saída' }, { nome: 'Duração' }],
+                pontos.map((p) => [
+                  `${diaDaSemana(p.entrada)}, ${dataCurta(p.entrada)}`,
+                  hora(p.entrada),
+                  p.saida ? hora(p.saida) : 'Em serviço',
+                  duracao(p.minutos),
+                ]),
+                'Sem registros.',
+              ),
+            )
+          : null,
+      ];
+    },
+  );
+}
+
+function editarDados(m) {
+  janela(`Dados de ${m.nome}`, (fechar) =>
+    formularioDeJanela({
+      fechar,
+      rotulo: 'Salvar dados',
+      campos: [
+        campo('d-nome', 'Nome no RP', h('input', { name: 'nome', value: m.nome, maxlength: '60' })),
+        campo(
+          'd-usuario',
+          'Usuário',
+          h('input', { name: 'usuario', value: m.usuario || '', maxlength: '30' }),
+        ),
+        campo(
+          'd-discord',
+          'Discord',
+          h('input', { name: 'discord', value: m.discord || '', maxlength: '40' }),
+          'Deixe em branco para tirar o Discord da ficha.',
+        ),
+      ],
+      enviar: async (form) => {
+        const discord = form.elements.discord.value.trim();
+        await api(`/api/membros/${m.id}/dados`, {
+          metodo: 'PATCH',
+          corpo: {
+            nome: form.elements.nome.value,
+            usuario: form.elements.usuario.value,
+            ...(discord ? { discord } : { limpar_discord: true }),
+          },
+        });
+        avisar('Dados atualizados.');
+        ir();
+      },
+    }),
+  );
+}
+
+function mudarExercito(m) {
+  janela(`Grupo de ${m.nome}`, (fechar) =>
+    formularioDeJanela({
+      fechar,
+      rotulo: 'Salvar grupo',
+      campos: [
+        campo(
+          'm-exercito',
+          'Grupo',
+          h(
+            'select',
+            { name: 'exercito' },
+            h('option', { value: '' }, 'Ainda sem grupo'),
+            Object.entries(exercitos).map(([id, nome]) =>
+              h('option', { value: id, selected: m.exercito === id }, nome),
+            ),
+          ),
+          'A pessoa não troca o próprio grupo. A correção fica registrada.',
+        ),
+      ],
+      enviar: async (form) => {
+        await api(`/api/membros/${m.id}/exercito`, {
+          metodo: 'PATCH',
+          corpo: { exercito: form.elements.exercito.value || null },
+        });
+        avisar(`Grupo de ${m.nome} atualizado.`);
+        ir();
+      },
+    }),
+  );
+}
+
+function mudarCargo(m, cargos) {
+  janela(`Cargo de ${m.nome}`, (fechar) =>
+    formularioDeJanela({
+      fechar,
+      rotulo: 'Salvar cargo',
+      campos: [
+        campo(
+          'm-cargo',
+          'Cargo',
+          h(
+            'select',
+            { name: 'cargo_id' },
+            cargos.map((c) => h('option', { value: c.id, selected: c.id === m.cargo.id }, c.nome)),
+          ),
+          'As permissões mudam junto com o cargo.',
+        ),
+      ],
+      enviar: async (form) => {
+        await api(`/api/membros/${m.id}`, {
+          metodo: 'PATCH',
+          corpo: { cargo_id: Number(form.elements.cargo_id.value) },
+        });
+        avisar(`Cargo de ${m.nome} atualizado.`);
+        ir();
+      },
+    }),
+  );
+}
+
+function editarNota(m) {
+  janela(`Nota de ${m.nome}`, (fechar) =>
+    formularioDeJanela({
+      fechar,
+      rotulo: 'Salvar nota',
+      campos: [
+        campo(
+          'm-nota',
+          'Observação interna',
+          h('textarea', { name: 'observacao', maxlength: '2000', rows: '6' }, m.observacao || ''),
+          'Só quem vê a ficha completa lê isto.',
+        ),
+      ],
+      enviar: async (form) => {
+        await api(`/api/membros/${m.id}/nota`, {
+          metodo: 'PATCH',
+          corpo: { observacao: form.elements.observacao.value.trim() || null },
+        });
+        avisar('Nota salva.');
+        ir();
+      },
+    }),
+  );
+}
+
+async function gerarSenha(m) {
+  if (
+    !(await confirmar(
+      `Gerar senha nova para ${m.nome}?`,
+      'A senha atual deixa de valer e a pessoa sai de todos os aparelhos. O site mostra uma senha provisória para você passar a ela.',
+      'Gerar senha',
+    ))
+  )
+    return;
+  try {
+    const r = await api(`/api/membros/${m.id}/senha`, { metodo: 'POST' });
+    mostrarSenhaProvisoria({ nome: m.nome, senha_provisoria: r.senha_provisoria }, r.usuario);
+  } catch (falha) {
+    avisar(mensagemDeErro(falha), 'erro');
+  }
+}
+
+async function encerrarSessoes(m) {
+  if (
+    !(await confirmar(
+      `Encerrar os logins de ${m.nome}?`,
+      'A pessoa sai de todos os aparelhos e precisa entrar de novo. A senha continua a mesma.',
+      'Encerrar sessões',
+    ))
+  )
+    return;
+  try {
+    await api(`/api/membros/${m.id}/sessoes/encerrar`, { metodo: 'POST' });
+    avisar(`Sessões de ${m.nome} encerradas.`);
+  } catch (falha) {
+    avisar(mensagemDeErro(falha), 'erro');
+  }
+}
+
+async function remover(m) {
+  if (
+    !(await confirmar(
+      `Desligar ${m.nome}?`,
+      `${m.nome} sai da casa e perde o acesso ao painel na hora. Os registros de ponto continuam no histórico.`,
+      'Desligar da casa',
+    ))
+  )
+    return;
+  try {
+    await api(`/api/membros/${m.id}`, { metodo: 'DELETE' });
+    avisar(`${m.nome} foi desligado da casa.`);
+    location.hash = '#/membros';
+  } catch (falha) {
+    avisar(mensagemDeErro(falha), 'erro');
+  }
+}
+
+function vistaDesligados(alvo) {
+  carregar(
+    alvo,
+    async () => {
+      const [lista, cargos] = await Promise.all([
+        api('/api/painel/desligados'),
+        api('/api/cargos'),
+      ]);
+      return { itens: lista.itens, cargos: cargos.itens };
+    },
+    ({ itens, cargos }) => [
+      cabecalho(
+        'Desligados',
+        'Quem saiu da casa. Dá para trazer de volta se o usuário ainda estiver livre.',
+      ),
+      quadro(
+        'Lista',
+        null,
+        tabela(
+          [
+            { nome: 'Nome' },
+            { nome: 'Usuário' },
+            { nome: 'Último cargo' },
+            { nome: 'Saiu em' },
+            { nome: 'Ações' },
+          ],
+          itens.map((m) => [
+            m.nome,
+            m.usuario,
+            m.cargo.nome,
+            data(m.desligado_em),
+            h(
+              'button',
+              {
+                class: 'botao botao--menor',
+                type: 'button',
+                onclick: () =>
+                  janela(`Reativar ${m.nome}`, (fechar) =>
+                    formularioDeJanela({
+                      fechar,
+                      rotulo: 'Reativar',
+                      campos: [
+                        campo(
+                          'r-cargo',
+                          'Cargo',
+                          h(
+                            'select',
+                            { name: 'cargo_id' },
+                            cargos.filter(alcanca).map((c) => h('option', { value: c.id }, c.nome)),
+                          ),
+                        ),
+                      ],
+                      enviar: async (form) => {
+                        await api(`/api/membros/${m.id}/reativar`, {
+                          metodo: 'POST',
+                          corpo: { cargo_id: Number(form.elements.cargo_id.value) },
+                        });
+                        avisar(`${m.nome} voltou para a casa.`);
+                        ir();
+                      },
+                    }),
+                  ),
+              },
+              'Reativar',
+            ),
+          ]),
+          'Ninguém desligado no momento.',
+        ),
+      ),
+    ],
   );
 }
 
@@ -987,6 +1567,7 @@ function vistaPedidos(alvo) {
   let situacao = 'pendente';
   const corpo = h('div', {});
   const filtro = h('div', { class: 'filtro', role: 'group', 'aria-label': 'Situação' });
+  const busca = h('input', { type: 'search', id: 'busca-pedido', autocomplete: 'off' });
   let cargos = [];
 
   async function garantirCargos() {
@@ -1083,14 +1664,22 @@ function vistaPedidos(alvo) {
       corpo,
       () => api('/api/acesso/pedidos', { busca: { status: situacao } }),
       ({ itens }) => {
-        if (!itens.length)
+        const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
+        const visiveis = itens.filter(
+          (p) =>
+            !termo ||
+            `${p.nome_rp} ${p.discord} ${nomeDoExercito(p.exercito)}`
+              .toLocaleLowerCase('pt-BR')
+              .includes(termo),
+        );
+        if (!visiveis.length)
           return dormindo(
             situacao === 'pendente'
               ? 'Nenhum pedido aguardando. Quando alguém jurar lealdade, o pedido aparece aqui.'
               : 'Nenhum pedido nesta situação.',
             true,
           );
-        return itens.map((p) =>
+        return visiveis.map((p) =>
           h(
             'article',
             { class: 'resposta' },
@@ -1114,21 +1703,25 @@ function vistaPedidos(alvo) {
               ? h(
                   'div',
                   { class: 'resposta__acoes' },
-                  h(
-                    'button',
-                    { class: 'botao botao--menor', type: 'button', onclick: () => liberar(p) },
-                    icone('check'),
-                    'Liberar',
-                  ),
-                  h(
-                    'button',
-                    {
-                      class: 'botao botao--fio botao--menor',
-                      type: 'button',
-                      onclick: () => recusar(p),
-                    },
-                    'Recusar',
-                  ),
+                  pode('pedidos:liberar')
+                    ? h(
+                        'button',
+                        { class: 'botao botao--menor', type: 'button', onclick: () => liberar(p) },
+                        icone('check'),
+                        'Liberar',
+                      )
+                    : null,
+                  pode('pedidos:recusar')
+                    ? h(
+                        'button',
+                        {
+                          class: 'botao botao--fio botao--menor',
+                          type: 'button',
+                          onclick: () => recusar(p),
+                        },
+                        'Recusar',
+                      )
+                    : null,
                 )
               : null,
           ),
@@ -1137,8 +1730,14 @@ function vistaPedidos(alvo) {
     );
   }
 
+  busca.addEventListener('input', listar);
   alvo.replaceChildren(
     cabecalho('Pedidos de acesso', 'Quem jurou lealdade e espera a liberação da casa.'),
+    h(
+      'div',
+      { class: 'ferramentas' },
+      h('div', { class: 'campo' }, h('label', { for: 'busca-pedido' }, 'Buscar'), busca),
+    ),
     filtro,
     corpo,
   );
@@ -1189,8 +1788,6 @@ function vistaCargos(alvo) {
         );
       }
 
-      // A lista já está na ordem nova quando grava. Só redesenha se o servidor recusar,
-      // para não perder permissões marcadas e ainda não salvas.
       let ultimoAviso;
       function gravarOrdem(lista, caminho, pronto) {
         arrastavel(lista, async (ids) => {
@@ -1225,10 +1822,20 @@ function vistaCargos(alvo) {
         }
       }
 
+      async function duplicar(c) {
+        try {
+          const novo = await api(`/api/cargos/${c.id}/duplicar`, { metodo: 'POST' });
+          avisar(`Cargo ${novo.nome} criado a partir de ${c.nome}.`);
+          ir();
+        } catch (falha) {
+          avisar(mensagemDeErro(falha), 'erro');
+        }
+      }
+
       function pessoasDoCargo(c) {
         const pessoas = membros.filter((m) => m.cargo.id === c.id);
         if (!pessoas.length) return null;
-        const varias = pessoas.length > 1;
+        const varias = pessoas.length > 1 && pode('cargos:ordenar');
         const lista = h(
           'ol',
           { class: 'pessoas' },
@@ -1237,7 +1844,12 @@ function vistaCargos(alvo) {
               'li',
               { class: 'pessoa', 'data-id': m.id },
               varias ? pegador(m.nome) : null,
-              h('span', {}, m.nome, m.exercito ? h('small', {}, nomeDoExercito(m.exercito)) : null),
+              h(
+                'a',
+                { href: `#/membros/${m.id}` },
+                m.nome,
+                m.exercito ? h('small', {}, nomeDoExercito(m.exercito)) : null,
+              ),
             ),
           ),
         );
@@ -1270,9 +1882,12 @@ function vistaCargos(alvo) {
         return h(
           'div',
           { class: 'cargo__acoes', role: 'group', 'aria-label': `Ações do cargo ${c.nome}` },
-          acao('Renomear', 'lapis', () => renomear(c)),
-          abaixo ? acao('Apagar', 'lixeira', () => apagar(c), c.membros > 0) : null,
-          abaixo && c.membros
+          pode('cargos:editar') ? acao('Renomear', 'lapis', () => renomear(c)) : null,
+          pode('cargos:criar') && alcanca(c) ? acao('Duplicar', 'copiar', () => duplicar(c)) : null,
+          pode('cargos:apagar') && abaixo
+            ? acao('Apagar', 'lixeira', () => apagar(c), c.membros > 0)
+            : null,
+          abaixo && c.membros && pode('cargos:apagar')
             ? h(
                 'p',
                 { class: 'secundario pequeno' },
@@ -1282,47 +1897,49 @@ function vistaCargos(alvo) {
         );
       }
 
-      const novoCargo = h(
-        'button',
-        {
-          class: 'botao',
-          type: 'button',
-          onclick: () =>
-            janela('Novo cargo', (fechar) =>
-              formularioDeJanela({
-                fechar,
-                rotulo: 'Criar cargo',
-                campos: [
-                  campo(
-                    'c-nome',
-                    'Nome do cargo',
-                    h('input', {
-                      type: 'text',
-                      name: 'nome',
-                      autocomplete: 'off',
-                      maxlength: '40',
-                      required: true,
-                    }),
-                    'Ele entra no fim da hierarquia, só com a permissão de bater ponto.',
-                  ),
-                ],
-                enviar: async (form) => {
-                  const c = await api('/api/cargos', {
-                    metodo: 'POST',
-                    corpo: { nome: form.elements.nome.value },
-                  });
-                  avisar(`Cargo ${c.nome} criado.`);
-                  ir();
-                },
-              }),
-            ),
-        },
-        icone('mais'),
-        'Novo cargo',
-      );
+      const novoCargo = pode('cargos:criar')
+        ? h(
+            'button',
+            {
+              class: 'botao',
+              type: 'button',
+              onclick: () =>
+                janela('Novo cargo', (fechar) =>
+                  formularioDeJanela({
+                    fechar,
+                    rotulo: 'Criar cargo',
+                    campos: [
+                      campo(
+                        'c-nome',
+                        'Nome do cargo',
+                        h('input', {
+                          type: 'text',
+                          name: 'nome',
+                          autocomplete: 'off',
+                          maxlength: '40',
+                          required: true,
+                        }),
+                        'Ele entra no fim da hierarquia, só com a permissão de bater ponto.',
+                      ),
+                    ],
+                    enviar: async (form) => {
+                      const c = await api('/api/cargos', {
+                        metodo: 'POST',
+                        corpo: { nome: form.elements.nome.value },
+                      });
+                      avisar(`Cargo ${c.nome} criado.`);
+                      ir();
+                    },
+                  }),
+                ),
+            },
+            icone('mais'),
+            'Novo cargo',
+          )
+        : null;
 
-      // Seu cargo e os de cima não mudam de lugar, então não têm quadradinho.
-      const podemMudar = itens.filter((c) => c.ordem > meu.ordem).length > 1;
+      const podemMudar =
+        pode('cargos:ordenar') && itens.filter((c) => c.ordem > meu.ordem).length > 1;
       const lista = h(
         'ol',
         { class: podemMudar ? 'cargos cargos--moveis' : 'cargos' },
@@ -1330,30 +1947,33 @@ function vistaCargos(alvo) {
           const botao = h(
             'button',
             { class: 'botao botao--fio botao--menor', type: 'submit' },
-            'Salvar permissões',
+            'Salvar papéis',
           );
           const form = h(
             'form',
             {},
-            h(
-              'fieldset',
-              { class: 'permissoes' },
-              h('legend', {}, 'O que este cargo pode fazer'),
-              catalogoDeEscopos.map((e) =>
-                h(
-                  'label',
-                  { class: 'permissao' },
-                  h('input', {
-                    type: 'checkbox',
-                    name: 'escopo',
-                    value: e.id,
-                    checked: c.escopos.includes(e.id),
-                  }),
-                  h('span', {}, e.nome, h('small', {}, e.descricao)),
+            gruposDeEscopos.map((g) =>
+              h(
+                'fieldset',
+                { class: 'permissoes permissoes--grupo' },
+                h('legend', {}, g.nome),
+                g.itens.map((e) =>
+                  h(
+                    'label',
+                    { class: 'permissao' },
+                    h('input', {
+                      type: 'checkbox',
+                      name: 'escopo',
+                      value: e.id,
+                      checked: c.escopos.includes(e.id),
+                      disabled: !pode('cargos:permissoes'),
+                    }),
+                    h('span', {}, e.nome, h('small', {}, e.descricao)),
+                  ),
                 ),
               ),
             ),
-            h('div', {}, botao),
+            pode('cargos:permissoes') ? h('div', {}, botao) : null,
           );
           form.addEventListener('submit', async (evento) => {
             evento.preventDefault();
@@ -1364,12 +1984,12 @@ function vistaCargos(alvo) {
               await api(`/api/cargos/${c.id}`, { metodo: 'PATCH', corpo: { escopos: marcados } });
               c.escopos = marcados;
               resumo.textContent = textoResumo(c);
-              avisar(`Permissões de ${c.nome} salvas.`);
+              avisar(`Papéis de ${c.nome} salvos.`);
             } catch (falha) {
               avisar(mensagemDeErro(falha), 'erro');
             }
             botao.disabled = false;
-            botao.textContent = 'Salvar permissões';
+            botao.textContent = 'Salvar papéis';
           });
           const resumo = h('span', {}, textoResumo(c));
           return h(
@@ -1393,12 +2013,48 @@ function vistaCargos(alvo) {
       );
       if (podemMudar) gravarOrdem(lista, '/api/cargos/ordem', 'Ordem dos cargos salva.');
 
+      const matriz = quadro(
+        'Mapa de papéis',
+        'Cada coluna é um cargo. A marca mostra o que ele pode fazer.',
+        h(
+          'div',
+          { class: 'matriz-wrap' },
+          h(
+            'table',
+            { class: 'tabela matriz' },
+            h(
+              'thead',
+              {},
+              h(
+                'tr',
+                {},
+                h('th', { scope: 'col' }, 'Papel'),
+                itens.map((c) => h('th', { scope: 'col' }, c.nome)),
+              ),
+            ),
+            h(
+              'tbody',
+              {},
+              catalogoDeEscopos.map((e) =>
+                h(
+                  'tr',
+                  {},
+                  h('th', { scope: 'row' }, e.nome),
+                  itens.map((c) => h('td', {}, c.escopos.includes(e.id) ? 'Sim' : '—')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
       return [
         cabecalho(
-          'Cargos e permissões',
-          'Cada cargo libera um conjunto de ações no site. Marque o que o cargo pode fazer e salve.',
+          'Cargos e papéis',
+          'Cada cargo junta papéis estreitos. Marque só o que aquela função precisa fazer.',
           novoCargo,
         ),
+        matriz,
         h(
           'section',
           { class: 'quadro' },
@@ -1417,7 +2073,7 @@ function vistaCargos(alvo) {
   );
 }
 function textoResumo(c) {
-  return `${c.membros} ${c.membros === 1 ? 'membro' : 'membros'}, ${c.escopos.length} de ${catalogoDeEscopos.length} permissões`;
+  return `${c.membros} ${c.membros === 1 ? 'membro' : 'membros'}, ${c.escopos.length} de ${catalogoDeEscopos.length} papéis`;
 }
 
 // ---------- Montar formulários ----------
@@ -1439,12 +2095,14 @@ function vistaFormularios(alvo) {
       cabecalho(
         'Montar formulários',
         'Os formulários abertos aparecem na página Formulários do site. Você escolhe as perguntas de cada um.',
-        h(
-          'button',
-          { class: 'botao', type: 'button', onclick: () => editar(null) },
-          icone('mais'),
-          'Novo formulário',
-        ),
+        pode('formularios:criar')
+          ? h(
+              'button',
+              { class: 'botao', type: 'button', onclick: () => editar(null) },
+              icone('mais'),
+              'Novo formulário',
+            )
+          : null,
       ),
       h(
         'section',
@@ -1471,28 +2129,77 @@ function vistaFormularios(alvo) {
             h(
               'div',
               { class: 'tabela__acoes' },
-              h(
-                'button',
-                {
-                  class: 'botao-icone',
-                  type: 'button',
-                  'aria-label': `Editar ${f.titulo}`,
-                  title: 'Editar',
-                  onclick: () => editar(f),
-                },
-                icone('lapis'),
-              ),
-              h(
-                'button',
-                {
-                  class: 'botao-icone',
-                  type: 'button',
-                  'aria-label': `Apagar ${f.titulo}`,
-                  title: 'Apagar',
-                  onclick: () => apagar(f),
-                },
-                icone('lixeira'),
-              ),
+              pode('formularios:editar')
+                ? h(
+                    'button',
+                    {
+                      class: 'botao-icone',
+                      type: 'button',
+                      'aria-label': `Editar ${f.titulo}`,
+                      title: 'Editar',
+                      onclick: () => editar(f),
+                    },
+                    icone('lapis'),
+                  )
+                : null,
+              pode('formularios:publicar')
+                ? h(
+                    'button',
+                    {
+                      class: 'botao-icone',
+                      type: 'button',
+                      'aria-label': f.ativo ? `Fechar ${f.titulo}` : `Abrir ${f.titulo}`,
+                      title: f.ativo ? 'Fechar' : 'Abrir',
+                      onclick: async () => {
+                        try {
+                          await api(`/api/formularios/${f.id}/situacao`, {
+                            metodo: 'PATCH',
+                            corpo: { ativo: !f.ativo },
+                          });
+                          avisar(f.ativo ? 'Formulário fechado.' : 'Formulário aberto no site.');
+                          listar();
+                        } catch (falha) {
+                          avisar(mensagemDeErro(falha), 'erro');
+                        }
+                      },
+                    },
+                    icone(f.ativo ? 'pausar' : 'tocar'),
+                  )
+                : null,
+              pode('formularios:criar')
+                ? h(
+                    'button',
+                    {
+                      class: 'botao-icone',
+                      type: 'button',
+                      'aria-label': `Duplicar ${f.titulo}`,
+                      title: 'Duplicar',
+                      onclick: async () => {
+                        try {
+                          await api(`/api/formularios/${f.id}/duplicar`, { metodo: 'POST' });
+                          avisar('Cópia criada, fechada no site.');
+                          listar();
+                        } catch (falha) {
+                          avisar(mensagemDeErro(falha), 'erro');
+                        }
+                      },
+                    },
+                    icone('copiar'),
+                  )
+                : null,
+              pode('formularios:apagar')
+                ? h(
+                    'button',
+                    {
+                      class: 'botao-icone',
+                      type: 'button',
+                      'aria-label': `Apagar ${f.titulo}`,
+                      title: 'Apagar',
+                      onclick: () => apagar(f),
+                    },
+                    icone('lixeira'),
+                  )
+                : null,
             ),
           ]),
           dormindo('Nenhum formulário criado. Comece em "Novo formulário".', true),
@@ -1519,6 +2226,8 @@ function vistaFormularios(alvo) {
   }
 
   function editar(original) {
+    if (original && !pode('formularios:editar')) return;
+    if (!original && !pode('formularios:criar')) return;
     const rascunho = {
       titulo: original?.titulo || '',
       descricao: original?.descricao || '',
@@ -1538,7 +2247,6 @@ function vistaFormularios(alvo) {
     const erroDaLista = h('p', { class: 'erro', id: 'f-campos-erro' });
     const salvar = h('button', { class: 'botao', type: 'submit' }, 'Salvar formulário');
 
-    // Cada campo escreve no rascunho ao digitar, então redesenhar a lista não perde nada.
     const liga = (objeto, nome, atributos) => ({
       ...atributos,
       oninput: (e) => {
@@ -1821,7 +2529,6 @@ function vistaFormularios(alvo) {
         avisar(original ? 'Formulário salvo.' : 'Formulário criado.');
         listar();
       } catch (falha) {
-        // O servidor responde com "titulo", "campos" ou "campos.2.rotulo"; cada um vai para o seu campo.
         let primeiro = null;
         for (const [nome, msg] of falha instanceof ErroApi && falha.status === 422
           ? Object.entries(falha.campos)
@@ -1877,6 +2584,7 @@ function vistaRespostas(alvo) {
   let situacao = 'pendente';
   const corpo = h('div', {});
   const filtro = h('div', { class: 'filtro', role: 'group', 'aria-label': 'Situação' });
+  const busca = h('input', { type: 'search', id: 'busca-resposta', autocomplete: 'off' });
 
   const mudar = async (r, nova, texto) => {
     try {
@@ -1910,14 +2618,22 @@ function vistaRespostas(alvo) {
       corpo,
       () => api('/api/respostas', { busca: { status: situacao } }),
       ({ itens }) => {
-        if (!itens.length)
+        const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
+        const visiveis = itens.filter(
+          (r) =>
+            !termo ||
+            `${r.formulario_titulo} ${r.campos.map((c) => c.valor).join(' ')}`
+              .toLocaleLowerCase('pt-BR')
+              .includes(termo),
+        );
+        if (!visiveis.length)
           return dormindo(
             situacao === 'pendente'
               ? 'Nada aguardando. Quando alguém enviar um formulário, ele aparece aqui.'
               : 'Nenhum formulário nesta situação.',
             true,
           );
-        return itens.map((r) =>
+        return visiveis.map((r) =>
           h(
             'article',
             { class: 'resposta' },
@@ -1973,12 +2689,47 @@ function vistaRespostas(alvo) {
     );
   }
 
+  busca.addEventListener('input', listar);
   alvo.replaceChildren(
     cabecalho(
       'Formulários recebidos',
       'O que chegou pelos formulários do site. Aprovar ou recusar não avisa a pessoa.',
+      pode('formularios:exportar')
+        ? h(
+            'button',
+            {
+              class: 'botao botao--fio',
+              type: 'button',
+              onclick: async () => {
+                try {
+                  const r = await api('/api/respostas/exportar');
+                  baixarCsv(
+                    'formularios-recebidos.csv',
+                    ['Formulário', 'Situação', 'Enviado em', 'Respostas'],
+                    r.itens.map((i) => [
+                      i.formulario_titulo,
+                      i.status,
+                      i.enviada_em,
+                      i.campos.map((c) => `${c.rotulo}: ${c.valor}`).join(' | '),
+                    ]),
+                  );
+                } catch (falha) {
+                  avisar(mensagemDeErro(falha), 'erro');
+                }
+              },
+            },
+            'Exportar',
+          )
+        : null,
     ),
-    h('section', { class: 'quadro' }, h('h2', { class: 'so-leitor' }, 'Respostas'), filtro, corpo),
+    h(
+      'section',
+      { class: 'quadro' },
+      h('h2', { class: 'so-leitor' }, 'Respostas'),
+      h('div', { class: 'campo' }, h('label', { for: 'busca-resposta' }, 'Buscar'), busca),
+      filtro,
+      corpo,
+    ),
   );
   listar();
 }
@@ -2087,27 +2838,41 @@ function vistaNoticias(alvo) {
               'div',
               { class: 'tabela__acoes' },
               h(
-                'button',
+                'a',
                 {
                   class: 'botao-icone',
-                  type: 'button',
-                  'aria-label': `Corrigir ${n.titulo}`,
-                  title: 'Corrigir',
-                  onclick: () => abrirEdicao(n),
+                  href: `/noticias.html#${n.id}`,
+                  'aria-label': `Ler ${n.titulo}`,
+                  title: 'Ler no site',
                 },
-                icone('lapis'),
+                icone('olho'),
               ),
-              h(
-                'button',
-                {
-                  class: 'botao-icone',
-                  type: 'button',
-                  'aria-label': `Apagar ${n.titulo}`,
-                  title: 'Apagar',
-                  onclick: () => apagar(n),
-                },
-                icone('lixeira'),
-              ),
+              pode('noticias:editar')
+                ? h(
+                    'button',
+                    {
+                      class: 'botao-icone',
+                      type: 'button',
+                      'aria-label': `Corrigir ${n.titulo}`,
+                      title: 'Corrigir',
+                      onclick: () => abrirEdicao(n),
+                    },
+                    icone('lapis'),
+                  )
+                : null,
+              pode('noticias:apagar')
+                ? h(
+                    'button',
+                    {
+                      class: 'botao-icone',
+                      type: 'button',
+                      'aria-label': `Apagar ${n.titulo}`,
+                      title: 'Apagar',
+                      onclick: () => apagar(n),
+                    },
+                    icone('lixeira'),
+                  )
+                : null,
             ),
           ]),
           dormindo('Nenhuma notícia publicada. Escreva a primeira em "Nova notícia".', true),
@@ -2157,12 +2922,14 @@ function vistaNoticias(alvo) {
     cabecalho(
       'Notícias',
       'O que você publicar aqui aparece na página de notícias do site.',
-      h(
-        'button',
-        { class: 'botao', type: 'button', onclick: () => editar(null) },
-        icone('mais'),
-        'Nova notícia',
-      ),
+      pode('noticias:criar')
+        ? h(
+            'button',
+            { class: 'botao', type: 'button', onclick: () => editar(null) },
+            icone('mais'),
+            'Nova notícia',
+          )
+        : null,
     ),
     h(
       'section',
@@ -2174,8 +2941,40 @@ function vistaNoticias(alvo) {
   listar();
 }
 
-// ---------- Estratégias ----------
-// A tela mora em estrategias.js e recebe daqui as peças comuns do painel.
+function vistaAuditoria(alvo) {
+  carregar(
+    alvo,
+    () => api('/api/painel/auditoria'),
+    ({ itens }) => [
+      cabecalho(
+        'Auditoria',
+        'O que a administração fez no painel, do mais recente para o mais antigo.',
+      ),
+      quadro(
+        'Registro',
+        `${itens.length} ${itens.length === 1 ? 'ação recente' : 'ações recentes'}`,
+        tabela(
+          [
+            { nome: 'Quando' },
+            { nome: 'Quem' },
+            { nome: 'Ação' },
+            { nome: 'Alvo' },
+            { nome: 'Detalhe' },
+          ],
+          itens.map((l) => [
+            diaEHora(l.quando),
+            l.ator_nome,
+            NOMES_DE_ACAO[l.acao] || l.acao,
+            l.alvo,
+            l.detalhe || '—',
+          ]),
+          'Ainda não há ações registradas.',
+        ),
+      ),
+    ],
+  );
+}
+
 function abrirEstrategias(alvo) {
   vistaEstrategias(alvo, {
     pode,
@@ -2197,15 +2996,35 @@ let principal;
 
 function navegacao(aoClicar) {
   const atual = vistaAtual().id;
+  const grupos = [];
+  for (const vista of VISTAS.filter(vistaPermitida)) {
+    let grupo = grupos.find((g) => g.nome === vista.grupo);
+    if (!grupo) {
+      grupo = { nome: vista.grupo, itens: [] };
+      grupos.push(grupo);
+    }
+    grupo.itens.push(vista);
+  }
   return h(
     'nav',
     { class: 'nav', 'aria-label': 'Painel' },
-    VISTAS.filter((v) => !v.escopo || pode(v.escopo)).map((v) =>
+    grupos.map((g) =>
       h(
-        'a',
-        { href: `#/${v.id}`, 'aria-current': v.id === atual ? 'page' : null, onclick: aoClicar },
-        icone(v.icone),
-        v.rotulo,
+        'div',
+        { class: 'nav__grupo' },
+        h('p', { class: 'nav__titulo' }, g.nome),
+        g.itens.map((v) =>
+          h(
+            'a',
+            {
+              href: `#/${v.id}`,
+              'aria-current': v.id === atual ? 'page' : null,
+              onclick: aoClicar,
+            },
+            icone(v.icone),
+            v.rotulo,
+          ),
+        ),
       ),
     ),
   );
@@ -2286,7 +3105,7 @@ function ir(focar = false) {
     nav.replaceWith(navegacao(gaveta ? () => gaveta.close() : null));
   }
   principal.replaceChildren();
-  if (vista.escopo && !pode(vista.escopo)) {
+  if (!vistaPermitida(vista)) {
     principal.append(
       cabecalho(vista.rotulo),
       recado(
@@ -2300,7 +3119,6 @@ function ir(focar = false) {
   if (focar) principal.focus();
 }
 
-// Com a senha provisória o servidor recusa o resto do painel, então esta é a única tela.
 function pedirSenhaNova() {
   document.title = 'Escolha a sua senha — Painel da Casa Targaryen';
   document.getElementById('casca').className = 'casca-senha';
@@ -2405,12 +3223,12 @@ async function iniciar() {
     if (estado.segurar?.()) {
       const destino = location.hash;
       history.replaceState(null, '', evento.oldURL);
-      const sair = await confirmar(
+      const sairDaTela = await confirmar(
         'Sair sem salvar?',
         'O que você mudou nesta estratégia ainda não foi salvo e vai se perder.',
         'Sair sem salvar',
       );
-      if (!sair) return;
+      if (!sairDaTela) return;
       history.replaceState(null, '', destino);
     }
     ir(true);

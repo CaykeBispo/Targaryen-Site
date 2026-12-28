@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer
 
+from app.auditoria.servico import registrar
 from app.banco import BancoDep
 from app.contas.dependencias import com_escopo
 from app.contas.esquemas import Entrada, IdRecebido
@@ -15,7 +16,9 @@ from app.noticias.modelos import Noticia
 
 rotas = APIRouter(prefix="/api/noticias", tags=["notícias"])
 
-QuemPublica = Annotated[Membro, com_escopo("noticias:publicar")]
+QuemCria = Annotated[Membro, com_escopo("noticias:criar")]
+QuemEdita = Annotated[Membro, com_escopo("noticias:editar")]
+QuemApaga = Annotated[Membro, com_escopo("noticias:apagar")]
 POR_PAGINA = 4
 
 
@@ -86,26 +89,30 @@ def ler_noticia(noticia_id: IdRecebido, banco: BancoDep) -> NoticiaCompleta:
 
 
 @rotas.post("", status_code=201)
-def publicar(dados: NoticiaRecebida, eu: QuemPublica, banco: BancoDep) -> NoticiaCompleta:
+def publicar(dados: NoticiaRecebida, eu: QuemCria, banco: BancoDep) -> NoticiaCompleta:
     noticia = Noticia(**dados.model_dump(), membro=eu)
     banco.add(noticia)
+    registrar(banco, eu, "noticia.criar", dados.titulo)
     banco.commit()
     return NoticiaCompleta.model_validate(noticia)
 
 
 @rotas.patch("/{noticia_id}")
 def corrigir(
-    noticia_id: IdRecebido, dados: NoticiaRecebida, eu: QuemPublica, banco: BancoDep
+    noticia_id: IdRecebido, dados: NoticiaRecebida, eu: QuemEdita, banco: BancoDep
 ) -> NoticiaCompleta:
     """Autor e data de publicação continuam os originais."""
     noticia = _buscar(banco, noticia_id)
     for campo, valor in dados.model_dump().items():
         setattr(noticia, campo, valor)
+    registrar(banco, eu, "noticia.editar", dados.titulo)
     banco.commit()
     return NoticiaCompleta.model_validate(noticia)
 
 
 @rotas.delete("/{noticia_id}", status_code=204)
-def apagar(noticia_id: IdRecebido, eu: QuemPublica, banco: BancoDep) -> None:
-    banco.delete(_buscar(banco, noticia_id))
+def apagar(noticia_id: IdRecebido, eu: QuemApaga, banco: BancoDep) -> None:
+    noticia = _buscar(banco, noticia_id)
+    registrar(banco, eu, "noticia.apagar", noticia.titulo)
+    banco.delete(noticia)
     banco.commit()
